@@ -65,6 +65,7 @@
   .src { display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; background:#eef0f2; color:#5f6062; font-size:10px; font-weight:600; letter-spacing:0; text-transform:none; vertical-align:1px; }
   .srcline { text-align:right; margin:-2px 0 2px; }
   .langsel { width:100%; font:inherit; padding:5px 6px; border:1px solid #bbb; border-radius:3px; background:#fff; margin:3px 0 2px; }
+  a.maillink { color:var(--info); text-decoration:none; } a.maillink:hover { text-decoration:underline; }
   .footer { margin-top:10px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
@@ -143,7 +144,7 @@
       invoices: "Recent invoices", noInvoices: "No invoices found for this customer or equipment.",
       thInvoice: "Invoice", thDate: "Date", thType: "Type", thAmount: "Amount", credit: "Credit",
       confirmation: "Confirmation", confirmations: "Recent confirmations", noConfirmations: "No confirmations found.",
-      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer",
+      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
       reply: "Suggested reply", copyReply: "Copy reply", replyCopied: "Reply copied.",
       footer: "Snapshot #{id} · analysed {w}", readyIn: "ready in {t}", rerun: "Re-run analysis",
       ageJust: "just now", ageH: "{n} h ago", age1: "1 day ago", ageN: "{n} days ago",
@@ -196,7 +197,7 @@
       invoices: "Letzte Rechnungen", noInvoices: "Keine Rechnungen für diesen Kunden oder dieses Equipment gefunden.",
       thInvoice: "Rechnung", thDate: "Datum", thType: "Art", thAmount: "Betrag", credit: "Gutschrift",
       confirmation: "Bestätigung", confirmations: "Letzte Bestätigungen", noConfirmations: "Keine Bestätigungen gefunden.",
-      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde",
+      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
       reply: "Antwortvorschlag", copyReply: "Antwort kopieren", replyCopied: "Antwort kopiert.",
       footer: "Snapshot #{id} · analysiert {w}", readyIn: "fertig in {t}", rerun: "Analyse neu starten",
       ageJust: "gerade eben", ageH: "vor {n} Std.", age1: "vor 1 Tag", ageN: "vor {n} Tagen",
@@ -249,7 +250,7 @@
       invoices: "Factures récentes", noInvoices: "Aucune facture trouvée pour ce client ou cet équipement.",
       thInvoice: "Facture", thDate: "Date", thType: "Type", thAmount: "Montant", credit: "Avoir",
       confirmation: "Confirmation", confirmations: "Confirmations récentes", noConfirmations: "Aucune confirmation trouvée.",
-      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client",
+      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
       reply: "Réponse suggérée", copyReply: "Copier la réponse", replyCopied: "Réponse copiée.",
       footer: "Snapshot n° {id} · analysé le {w}", readyIn: "prêt en {t}", rerun: "Relancer l'analyse",
       ageJust: "à l'instant", ageH: "il y a {n} h", age1: "il y a 1 jour", ageN: "il y a {n} jours",
@@ -302,7 +303,7 @@
       invoices: "Fatture recenti", noInvoices: "Nessuna fattura trovata per questo cliente o apparecchio.",
       thInvoice: "Fattura", thDate: "Data", thType: "Tipo", thAmount: "Importo", credit: "Nota di credito",
       confirmation: "Conferma", confirmations: "Conferme recenti", noConfirmations: "Nessuna conferma trovata.",
-      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente",
+      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
       reply: "Risposta suggerita", copyReply: "Copia risposta", replyCopied: "Risposta copiata.",
       footer: "Snapshot n. {id} · analizzato il {w}", readyIn: "pronto in {t}", rerun: "Riesegui analisi",
       ageJust: "proprio ora", ageH: "{n} h fa", age1: "1 giorno fa", ageN: "{n} giorni fa",
@@ -471,10 +472,32 @@
       var fromCustomer = String(r.direction || "").indexOf("customer") >= 0;
       h += '<tr><td class="nowrap">' + esc(String(r.date || "").slice(0, 10)) + "</td>" +
            '<td><span class="pill ' + (fromCustomer ? "info" : "grey") + '">' + esc(fromCustomer ? t("customer") : "ELCO") + "</span></td>" +
-           "<td>" + esc(shortText(r.subject, 80)) + (has(r.preview) ? '<div class="sub">' + esc(shortText(r.preview, 160)) + "</div>" : "") + "</td></tr>";
+           "<td>" + (has(r.id) || has(r.webLink)
+               ? '<a href="#" class="maillink" data-id="' + esc(r.id || "") + '" data-link="' + esc(r.webLink || "") + '" title="' + esc(t("openEmail")) + '">' + esc(shortText(r.subject, 80) || "–") + "</a>"
+               : esc(shortText(r.subject, 80))) + (has(r.preview) ? '<div class="sub">' + esc(shortText(r.preview, 160)) + "</div>" : "") + "</td></tr>";
     });
     return h + "</tbody></table></div>";
   }
+
+  // Opens an earlier email in Outlook; falls back to Outlook on the web
+  function openMail(id, link) {
+    var mb = Office.context.mailbox;
+    function web() { if (link) { try { Office.context.ui.openBrowserWindow(link); } catch (e) { window.open(link, "_blank"); } } else say(t("openFailed"), false); }
+    var ewsId = null;
+    try { if (id) ewsId = mb.convertToEwsId(id, Office.MailboxEnums.RestVersion.v2_0); } catch (e) {}
+    if (!ewsId) { web(); return; }
+    if (typeof mb.displayMessageFormAsync === "function") {
+      mb.displayMessageFormAsync(ewsId, function (r) { if (r.status !== Office.AsyncResultStatus.Succeeded) web(); });
+    } else {
+      try { mb.displayMessageForm(ewsId); } catch (e) { web(); }
+    }
+  }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest ? ev.target.closest("a.maillink") : null;
+    if (!a) return;
+    ev.preventDefault();
+    openMail(a.getAttribute("data-id"), a.getAttribute("data-link"));
+  });
 
   // Confirmations from the history prompt (confirmations_table); falls back to its text
   function confirmationsTable(list, fallbackText) {
