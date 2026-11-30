@@ -253,6 +253,38 @@
     return h + "</tbody></table></div>";
   }
 
+  // Contract end date taken from the invoice data (latest contractTo), not from the AI
+  function parseDay(v) {
+    var t = String(v || "").trim(), m;
+    if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if ((m = t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/))) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    if ((m = t.match(/^(\d{4})(\d{2})(\d{2})$/))) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return null;
+  }
+  function isoDay(d) { return d.toISOString().slice(0, 10); }
+  function contractPeriod(invoices) {
+    var best = null;
+    (invoices || []).forEach(function (r) {
+      var to = parseDay(r.contractTo);
+      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.contractFrom) };
+    });
+    return best;
+  }
+  function contractStatusHtml(c) {
+    var p = contractPeriod(c.invoices);
+    if (!has(c.contractStatus) && !p) return "";
+    var h = "<h2>Contract status</h2>";
+    if (has(c.contractStatus)) h += '<div class="text"><strong>' + esc(c.contractStatus) + "</strong></div>";
+    if (p) {
+      var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      var days = Math.round((p.to.getTime() - today) / 86400000);
+      var rel = days > 0 ? "in " + days + (days === 1 ? " day" : " days") : days === 0 ? "today" : "ended " + (-days) + (days === -1 ? " day ago" : " days ago");
+      h += '<div class="text">Valid until <strong>' + isoDay(p.to) + "</strong> (" + rel + ")</div>" +
+           (p.from ? '<div class="sub">Contract period ' + isoDay(p.from) + " – " + isoDay(p.to) + " · from the invoice data</div>" : "");
+    }
+    return h;
+  }
+
   function section(title, body) { return has(body) ? "<h2>" + esc(title) + '</h2><div class="text">' + esc(body) + "</div>" : ""; }
 
   function ageDays(iso) { var t = Date.parse(iso); return isNaN(t) ? null : (Date.now() - t) / 86400000; }
@@ -288,7 +320,7 @@
          '<div><div class="k">Equipment no.</div><div class="v">' + esc(c.equipmentNumber || "–") + "</div></div>" +
          "</div>";
     h += section("Case summary", c.caseSummary);
-    h += section("Contract status", c.contractStatus);
+    h += contractStatusHtml(c);
     h += "<h2>Recent invoices</h2>" + invoicesTable(c.invoices);
     h += "<h2>Recent confirmations</h2>" + confirmationsTable(c.confirmations, c.confirmationsSummary);
     h += '<details class="fold"><summary>Previous emails' + (c.history && c.history.length ? " (" + c.history.length + ")" : "") + "</summary>" +
