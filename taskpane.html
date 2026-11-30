@@ -64,38 +64,42 @@
   .nowrap { white-space:nowrap; }
   .src { display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; background:#eef0f2; color:#5f6062; font-size:10px; font-weight:600; letter-spacing:0; text-transform:none; vertical-align:1px; }
   .srcline { text-align:right; margin:-2px 0 2px; }
+  .langsel { width:100%; font:inherit; padding:5px 6px; border:1px solid #bbb; border-radius:3px; background:#fff; margin:3px 0 2px; }
   .footer { margin-top:10px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
 <header>
   <h1>Customer Snapshot</h1>
-  <p>Everything we know about this customer, next to the email</p>
+  <p data-i18n="sub">Everything we know about this customer, next to the email</p>
 </header>
 <main>
-  <div id="status"><span class="pill bad">Waiting for Outlook…</span></div>
+  <div id="status"><span class="pill bad" data-i18n="waiting">Waiting for Outlook…</span></div>
 
   <div id="case"></div>
   <div id="msg"></div>
 
   <details id="emailBox">
-    <summary>Email and identifiers</summary>
+    <summary data-i18n="emailIds">Email and identifiers</summary>
     <div id="email"></div>
     <div id="ids"></div>
-    <div class="actions"><button id="copyBtn" class="secondary" disabled>Copy IDs as JSON</button></div>
+    <div class="actions"><button id="copyBtn" class="secondary" disabled data-i18n="copyIds">Copy IDs as JSON</button></div>
   </details>
 
   <details id="settingsBox">
-    <summary>Settings</summary>
-    <p class="muted">URL of the "Claim Lookup API (Add-in)" flow (trigger "When an HTTP request is received"). Saved only in your mailbox settings.</p>
+    <summary data-i18n="settings">Settings</summary>
+    <label class="muted" for="uiLang" data-i18n="uiLang">Language of the tool</label>
+    <select id="uiLang" class="langsel"></select>
+    <p class="muted" data-i18n="uiLangHint">AI texts (summary, reply…) always follow the language of the email.</p>
+    <p class="muted" data-i18n="flowUrlHint">URL of the "Claim Lookup API (Add-in)" flow (trigger "When an HTTP request is received"). Saved only in your mailbox settings.</p>
     <input id="flowUrl" placeholder="https://…/workflows/…/triggers/manual/paths/invoke…">
-    <p class="muted">URL of the "Claim Feedback (Add-in)" flow, used by the Feedback section.</p>
+    <p class="muted" data-i18n="fbUrlHint">URL of the "Claim Feedback (Add-in)" flow, used by the Feedback section.</p>
     <input id="feedbackUrl" placeholder="https://…/workflows/…/triggers/manual/paths/invoke…">
-    <div class="actions"><button id="saveUrlBtn">Save and analyse</button></div>
+    <div class="actions"><button id="saveUrlBtn" data-i18n="saveAnalyse">Save and analyse</button></div>
   </details>
 
   <details>
-    <summary>Diagnostics</summary>
+    <summary data-i18n="diagnostics">Diagnostics</summary>
     <pre id="diag"></pre>
   </details>
 </main>
@@ -109,12 +113,256 @@
   var clockTimer = null, clockStart = 0;
   var STALE_DAYS = 7, STUCK_MINUTES = 15;
 
+  // ---------- tool language (Settings) ----------
+  // AI texts come from the flow in the email's language; only the tool's own labels change here.
+  var UI_LANGS = [["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["it", "Italiano"]];
+  var LOCALES = { en: "en-GB", de: "de-CH", fr: "fr-CH", it: "it-CH" };
+  var I18N = {
+    en: {
+      sub: "Everything we know about this customer, next to the email", waiting: "Waiting for Outlook…",
+      emailIds: "Email and identifiers", copyIds: "Copy IDs as JSON", settings: "Settings", diagnostics: "Diagnostics",
+      uiLang: "Language of the tool", uiLangHint: "AI texts (summary, reply…) always follow the language of the email.",
+      flowUrlHint: "URL of the \"Claim Lookup API (Add-in)\" flow (trigger \"When an HTTP request is received\"). Saved only in your mailbox settings.",
+      fbUrlHint: "URL of the \"Claim Feedback (Add-in)\" flow, used by the Feedback section.", saveAnalyse: "Save and analyse",
+      langSaved: "Language saved.", urlSaved: "URL saved.", urlNotSaved: "Could not save URL.", idsCopied: "IDs copied.",
+      connected: "Connected", sharedMb: "Shared mailbox", noEmail: "No email selected", openInOutlook: "Open this inside Outlook",
+      subject: "Subject", from: "From", received: "Received", mailbox: "Mailbox", attachments: "Attachments",
+      urgency: "Urgency", language: "Language", folder: "Folder",
+      customerNo: "Customer no.", contractNo: "Contract no.", equipmentNo: "Equipment no.",
+      ai: "AI", srcAiEmail: "AI · from the email and attachments", srcAiDates: "AI · dates: {s}", srcAiInvoice: "AI · invoice data",
+      srcValid: "Valid contracts", srcInvoice: "Invoice data", srcEq: "Equipment list", srcMailbox: "Mailbox",
+      caseSummary: "Case summary", contractStatus: "Contract status",
+      validUntil: "Valid until {d} ({r})", period: "Contract period {a} – {b}",
+      inDay: "in 1 day", inDays: "in {n} days", today: "today", ended1: "ended 1 day ago", endedN: "ended {n} days ago",
+      contractItems: "Contract items", noContractItems: "No valid contract items found for this contract or equipment.",
+      thItem: "Contract item", thPeriod: "Period", thStatus: "Status",
+      upcoming: "Upcoming", ended: "Ended", running: "Running", contract: "Contract", old: "old",
+      doNotRenew: "Do not renew", cancelled: "Cancelled", reason: "Reason",
+      equipment: "Equipment", noEquipment: "No equipment found in the equipment list.",
+      thEquipment: "Equipment", thLocation: "Location", thService: "Service", lastMaint: "Last maint.", lastInterv: "Last interv.",
+      invoices: "Recent invoices", noInvoices: "No invoices found for this customer or equipment.",
+      thInvoice: "Invoice", thDate: "Date", thType: "Type", thAmount: "Amount", credit: "Credit",
+      confirmation: "Confirmation", confirmations: "Recent confirmations", noConfirmations: "No confirmations found.",
+      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer",
+      reply: "Suggested reply", copyReply: "Copy reply", replyCopied: "Reply copied.",
+      footer: "Snapshot #{id} · analysed {w}", readyIn: "ready in {t}", rerun: "Re-run analysis",
+      ageJust: "just now", ageH: "{n} h ago", age1: "1 day ago", ageN: "{n} days ago",
+      madeAt: "This analysis was made {a}.",
+      refreshing: " A fresh analysis is running in the background ({e}) and will replace it when ready.",
+      refreshFailed: " The refresh failed, so newer emails or invoices may be missing.",
+      stale: " Newer emails or invoices may be missing.",
+      feedback: "Feedback", folderConfirmed: "Folder confirmed", folderCorrected: "Folder corrected", changeFb: "Change feedback",
+      assigned: "assigned", correctFolder: "Correct folder for this email", chooseFolder: "Choose a folder…",
+      fbHint: "Keep the assigned folder if it is right; choose another one if it is wrong.",
+      comment: "Comment (optional)", commentPh: "What was right or wrong in this analysis?", sendFb: "Send feedback",
+      fbNoUrl: "Feedback URL not set. Open Settings below and paste it.", fbChoose: "Choose the correct folder first.",
+      saving: "Saving…", fbSaved: "Thank you, your feedback was saved.", fbFail: "Could not save feedback (HTTP {n}).",
+      fbUnreach: "Could not reach the feedback flow: ",
+      analysing: "Analysing this email…",
+      analysingHint: "Reading the email and attachments, checking previous conversations and invoices. You can keep working; the result appears here.",
+      elapsed: "Elapsed", usually: "usually 30–90 s",
+      failed: "Analysis failed", failedDefault: "The flow could not process this email.", tryAgain: "Try again",
+      notSetUp: "Not set up", notSetUpText: "Open Settings below and paste the URL of the Claim Lookup API flow.",
+      missingIds: "Missing IDs", missingIdsText: "Outlook did not provide the IDs of this email. Try opening it again.",
+      notAllowed: "Not allowed", notAllowedText: "This mailbox is not enabled for the analysis.",
+      flowError: "Flow error {n}", flowErrorText: "The flow returned an error.",
+      stillProcessing: "Still processing", stillText: "The analysis is taking longer than expected. Try again in a minute.",
+      noReach: "Could not reach the flow", noReachText: "Network or browser security (CORS) error: {m}",
+      langNames: { de: "German", fr: "French", it: "Italian", en: "English" },
+      urg: { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" }
+    },
+    de: {
+      sub: "Alles, was wir über diesen Kunden wissen – direkt neben der E-Mail", waiting: "Warte auf Outlook…",
+      emailIds: "E-Mail und Kennungen", copyIds: "IDs als JSON kopieren", settings: "Einstellungen", diagnostics: "Diagnose",
+      uiLang: "Sprache des Tools", uiLangHint: "KI-Texte (Zusammenfassung, Antwort …) folgen immer der Sprache der E-Mail.",
+      flowUrlHint: "URL des Flows „Claim Lookup API (Add-in)“ (Trigger „When an HTTP request is received“). Wird nur in Ihren Postfacheinstellungen gespeichert.",
+      fbUrlHint: "URL des Flows „Claim Feedback (Add-in)“ für den Bereich Feedback.", saveAnalyse: "Speichern und analysieren",
+      langSaved: "Sprache gespeichert.", urlSaved: "URL gespeichert.", urlNotSaved: "URL konnte nicht gespeichert werden.", idsCopied: "IDs kopiert.",
+      connected: "Verbunden", sharedMb: "Gemeinsames Postfach", noEmail: "Keine E-Mail ausgewählt", openInOutlook: "Bitte in Outlook öffnen",
+      subject: "Betreff", from: "Von", received: "Empfangen", mailbox: "Postfach", attachments: "Anhänge",
+      urgency: "Dringlichkeit", language: "Sprache", folder: "Ordner",
+      customerNo: "Kunden-Nr.", contractNo: "Vertrags-Nr.", equipmentNo: "Equipment-Nr.",
+      ai: "KI", srcAiEmail: "KI · aus E-Mail und Anhängen", srcAiDates: "KI · Daten: {s}", srcAiInvoice: "KI · Rechnungsdaten",
+      srcValid: "Gültige Verträge", srcInvoice: "Rechnungsdaten", srcEq: "Equipmentliste", srcMailbox: "Postfach",
+      caseSummary: "Fallzusammenfassung", contractStatus: "Vertragsstatus",
+      validUntil: "Gültig bis {d} ({r})", period: "Vertragslaufzeit {a} – {b}",
+      inDay: "in 1 Tag", inDays: "in {n} Tagen", today: "heute", ended1: "seit 1 Tag abgelaufen", endedN: "seit {n} Tagen abgelaufen",
+      contractItems: "Vertragspositionen", noContractItems: "Keine gültigen Vertragspositionen für diesen Vertrag oder dieses Equipment gefunden.",
+      thItem: "Vertragsposition", thPeriod: "Laufzeit", thStatus: "Status",
+      upcoming: "Geplant", ended: "Beendet", running: "Laufend", contract: "Vertrag", old: "alt",
+      doNotRenew: "Nicht verlängern", cancelled: "Gekündigt", reason: "Grund",
+      equipment: "Equipment", noEquipment: "Kein Equipment in der Equipmentliste gefunden.",
+      thEquipment: "Equipment", thLocation: "Standort", thService: "Service", lastMaint: "Letzte Wartung", lastInterv: "Letzter Einsatz",
+      invoices: "Letzte Rechnungen", noInvoices: "Keine Rechnungen für diesen Kunden oder dieses Equipment gefunden.",
+      thInvoice: "Rechnung", thDate: "Datum", thType: "Art", thAmount: "Betrag", credit: "Gutschrift",
+      confirmation: "Bestätigung", confirmations: "Letzte Bestätigungen", noConfirmations: "Keine Bestätigungen gefunden.",
+      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde",
+      reply: "Antwortvorschlag", copyReply: "Antwort kopieren", replyCopied: "Antwort kopiert.",
+      footer: "Snapshot #{id} · analysiert {w}", readyIn: "fertig in {t}", rerun: "Analyse neu starten",
+      ageJust: "gerade eben", ageH: "vor {n} Std.", age1: "vor 1 Tag", ageN: "vor {n} Tagen",
+      madeAt: "Diese Analyse wurde {a} erstellt.",
+      refreshing: " Eine neue Analyse läuft im Hintergrund ({e}) und ersetzt sie, sobald sie fertig ist.",
+      refreshFailed: " Die Aktualisierung ist fehlgeschlagen; neuere E-Mails oder Rechnungen fehlen eventuell.",
+      stale: " Neuere E-Mails oder Rechnungen fehlen eventuell.",
+      feedback: "Feedback", folderConfirmed: "Ordner bestätigt", folderCorrected: "Ordner korrigiert", changeFb: "Feedback ändern",
+      assigned: "zugewiesen", correctFolder: "Richtiger Ordner für diese E-Mail", chooseFolder: "Ordner wählen…",
+      fbHint: "Zugewiesenen Ordner beibehalten, wenn er stimmt; sonst einen anderen wählen.",
+      comment: "Kommentar (optional)", commentPh: "Was war an dieser Analyse richtig oder falsch?", sendFb: "Feedback senden",
+      fbNoUrl: "Feedback-URL fehlt. Unten die Einstellungen öffnen und einfügen.", fbChoose: "Bitte zuerst den richtigen Ordner wählen.",
+      saving: "Speichern…", fbSaved: "Danke, Ihr Feedback wurde gespeichert.", fbFail: "Feedback konnte nicht gespeichert werden (HTTP {n}).",
+      fbUnreach: "Feedback-Flow nicht erreichbar: ",
+      analysing: "E-Mail wird analysiert…",
+      analysingHint: "E-Mail und Anhänge werden gelesen, frühere Konversationen und Rechnungen geprüft. Sie können weiterarbeiten; das Ergebnis erscheint hier.",
+      elapsed: "Verstrichen", usually: "meist 30–90 s",
+      failed: "Analyse fehlgeschlagen", failedDefault: "Der Flow konnte diese E-Mail nicht verarbeiten.", tryAgain: "Erneut versuchen",
+      notSetUp: "Nicht eingerichtet", notSetUpText: "Unten die Einstellungen öffnen und die URL des Flows Claim Lookup API einfügen.",
+      missingIds: "Fehlende IDs", missingIdsText: "Outlook hat die IDs dieser E-Mail nicht geliefert. Bitte erneut öffnen.",
+      notAllowed: "Nicht erlaubt", notAllowedText: "Dieses Postfach ist für die Analyse nicht freigeschaltet.",
+      flowError: "Flow-Fehler {n}", flowErrorText: "Der Flow hat einen Fehler gemeldet.",
+      stillProcessing: "Wird noch verarbeitet", stillText: "Die Analyse dauert länger als erwartet. Bitte in einer Minute erneut versuchen.",
+      noReach: "Flow nicht erreichbar", noReachText: "Netzwerk- oder Browser-Sicherheitsfehler (CORS): {m}",
+      langNames: { de: "Deutsch", fr: "Französisch", it: "Italienisch", en: "Englisch" },
+      urg: { urgent: "Dringend", high: "Hoch", medium: "Mittel", low: "Niedrig" }
+    },
+    fr: {
+      sub: "Tout ce que nous savons sur ce client, à côté de l'e-mail", waiting: "En attente d'Outlook…",
+      emailIds: "E-mail et identifiants", copyIds: "Copier les ID en JSON", settings: "Paramètres", diagnostics: "Diagnostic",
+      uiLang: "Langue de l'outil", uiLangHint: "Les textes IA (résumé, réponse…) suivent toujours la langue de l'e-mail.",
+      flowUrlHint: "URL du flux « Claim Lookup API (Add-in) » (déclencheur « When an HTTP request is received »). Enregistrée uniquement dans les paramètres de votre boîte aux lettres.",
+      fbUrlHint: "URL du flux « Claim Feedback (Add-in) », utilisée par la section Feedback.", saveAnalyse: "Enregistrer et analyser",
+      langSaved: "Langue enregistrée.", urlSaved: "URL enregistrée.", urlNotSaved: "Impossible d'enregistrer l'URL.", idsCopied: "ID copiés.",
+      connected: "Connecté", sharedMb: "Boîte partagée", noEmail: "Aucun e-mail sélectionné", openInOutlook: "Ouvrez ceci dans Outlook",
+      subject: "Objet", from: "De", received: "Reçu", mailbox: "Boîte aux lettres", attachments: "Pièces jointes",
+      urgency: "Urgence", language: "Langue", folder: "Dossier",
+      customerNo: "N° client", contractNo: "N° contrat", equipmentNo: "N° équipement",
+      ai: "IA", srcAiEmail: "IA · de l'e-mail et des pièces jointes", srcAiDates: "IA · dates : {s}", srcAiInvoice: "IA · données de facturation",
+      srcValid: "Contrats valides", srcInvoice: "Données de facturation", srcEq: "Liste des équipements", srcMailbox: "Boîte aux lettres",
+      caseSummary: "Résumé du cas", contractStatus: "Statut du contrat",
+      validUntil: "Valable jusqu'au {d} ({r})", period: "Période du contrat {a} – {b}",
+      inDay: "dans 1 jour", inDays: "dans {n} jours", today: "aujourd'hui", ended1: "expiré depuis 1 jour", endedN: "expiré depuis {n} jours",
+      contractItems: "Postes du contrat", noContractItems: "Aucun poste de contrat valide trouvé pour ce contrat ou cet équipement.",
+      thItem: "Poste du contrat", thPeriod: "Période", thStatus: "Statut",
+      upcoming: "À venir", ended: "Terminé", running: "En cours", contract: "Contrat", old: "ancien",
+      doNotRenew: "Ne pas renouveler", cancelled: "Résilié", reason: "Motif",
+      equipment: "Équipements", noEquipment: "Aucun équipement trouvé dans la liste des équipements.",
+      thEquipment: "Équipement", thLocation: "Lieu", thService: "Service", lastMaint: "Dernier entretien", lastInterv: "Dernière interv.",
+      invoices: "Factures récentes", noInvoices: "Aucune facture trouvée pour ce client ou cet équipement.",
+      thInvoice: "Facture", thDate: "Date", thType: "Type", thAmount: "Montant", credit: "Avoir",
+      confirmation: "Confirmation", confirmations: "Confirmations récentes", noConfirmations: "Aucune confirmation trouvée.",
+      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client",
+      reply: "Réponse suggérée", copyReply: "Copier la réponse", replyCopied: "Réponse copiée.",
+      footer: "Snapshot n° {id} · analysé le {w}", readyIn: "prêt en {t}", rerun: "Relancer l'analyse",
+      ageJust: "à l'instant", ageH: "il y a {n} h", age1: "il y a 1 jour", ageN: "il y a {n} jours",
+      madeAt: "Cette analyse a été faite {a}.",
+      refreshing: " Une nouvelle analyse est en cours en arrière-plan ({e}) et la remplacera dès qu'elle sera prête.",
+      refreshFailed: " L'actualisation a échoué ; des e-mails ou factures plus récents peuvent manquer.",
+      stale: " Des e-mails ou factures plus récents peuvent manquer.",
+      feedback: "Feedback", folderConfirmed: "Dossier confirmé", folderCorrected: "Dossier corrigé", changeFb: "Modifier le feedback",
+      assigned: "attribué", correctFolder: "Bon dossier pour cet e-mail", chooseFolder: "Choisir un dossier…",
+      fbHint: "Gardez le dossier attribué s'il est correct ; sinon, choisissez-en un autre.",
+      comment: "Commentaire (facultatif)", commentPh: "Qu'est-ce qui était juste ou faux dans cette analyse ?", sendFb: "Envoyer le feedback",
+      fbNoUrl: "URL de feedback manquante. Ouvrez les paramètres ci-dessous et collez-la.", fbChoose: "Choisissez d'abord le bon dossier.",
+      saving: "Enregistrement…", fbSaved: "Merci, votre feedback a été enregistré.", fbFail: "Impossible d'enregistrer le feedback (HTTP {n}).",
+      fbUnreach: "Flux de feedback injoignable : ",
+      analysing: "Analyse de l'e-mail…",
+      analysingHint: "Lecture de l'e-mail et des pièces jointes, vérification des échanges et factures précédents. Vous pouvez continuer à travailler ; le résultat s'affichera ici.",
+      elapsed: "Écoulé", usually: "en général 30–90 s",
+      failed: "Échec de l'analyse", failedDefault: "Le flux n'a pas pu traiter cet e-mail.", tryAgain: "Réessayer",
+      notSetUp: "Non configuré", notSetUpText: "Ouvrez les paramètres ci-dessous et collez l'URL du flux Claim Lookup API.",
+      missingIds: "ID manquants", missingIdsText: "Outlook n'a pas fourni les ID de cet e-mail. Essayez de le rouvrir.",
+      notAllowed: "Non autorisé", notAllowedText: "Cette boîte aux lettres n'est pas activée pour l'analyse.",
+      flowError: "Erreur du flux {n}", flowErrorText: "Le flux a renvoyé une erreur.",
+      stillProcessing: "Traitement en cours", stillText: "L'analyse prend plus de temps que prévu. Réessayez dans une minute.",
+      noReach: "Flux injoignable", noReachText: "Erreur réseau ou de sécurité du navigateur (CORS) : {m}",
+      langNames: { de: "Allemand", fr: "Français", it: "Italien", en: "Anglais" },
+      urg: { urgent: "Urgent", high: "Élevée", medium: "Moyenne", low: "Faible" }
+    },
+    it: {
+      sub: "Tutto ciò che sappiamo su questo cliente, accanto all'e-mail", waiting: "In attesa di Outlook…",
+      emailIds: "E-mail e identificativi", copyIds: "Copia ID come JSON", settings: "Impostazioni", diagnostics: "Diagnostica",
+      uiLang: "Lingua dello strumento", uiLangHint: "I testi IA (riepilogo, risposta…) seguono sempre la lingua dell'e-mail.",
+      flowUrlHint: "URL del flusso \"Claim Lookup API (Add-in)\" (trigger \"When an HTTP request is received\"). Salvato solo nelle impostazioni della tua casella di posta.",
+      fbUrlHint: "URL del flusso \"Claim Feedback (Add-in)\", usato dalla sezione Feedback.", saveAnalyse: "Salva e analizza",
+      langSaved: "Lingua salvata.", urlSaved: "URL salvato.", urlNotSaved: "Impossibile salvare l'URL.", idsCopied: "ID copiati.",
+      connected: "Connesso", sharedMb: "Casella condivisa", noEmail: "Nessuna e-mail selezionata", openInOutlook: "Aprilo in Outlook",
+      subject: "Oggetto", from: "Da", received: "Ricevuto", mailbox: "Casella", attachments: "Allegati",
+      urgency: "Urgenza", language: "Lingua", folder: "Cartella",
+      customerNo: "N. cliente", contractNo: "N. contratto", equipmentNo: "N. apparecchio",
+      ai: "IA", srcAiEmail: "IA · da e-mail e allegati", srcAiDates: "IA · date: {s}", srcAiInvoice: "IA · dati fatture",
+      srcValid: "Contratti validi", srcInvoice: "Dati fatture", srcEq: "Elenco apparecchi", srcMailbox: "Casella",
+      caseSummary: "Riepilogo del caso", contractStatus: "Stato del contratto",
+      validUntil: "Valido fino al {d} ({r})", period: "Periodo del contratto {a} – {b}",
+      inDay: "tra 1 giorno", inDays: "tra {n} giorni", today: "oggi", ended1: "scaduto da 1 giorno", endedN: "scaduto da {n} giorni",
+      contractItems: "Voci del contratto", noContractItems: "Nessuna voce di contratto valida trovata per questo contratto o apparecchio.",
+      thItem: "Voce del contratto", thPeriod: "Periodo", thStatus: "Stato",
+      upcoming: "In arrivo", ended: "Terminato", running: "In corso", contract: "Contratto", old: "vecchio",
+      doNotRenew: "Non rinnovare", cancelled: "Disdetto", reason: "Motivo",
+      equipment: "Apparecchi", noEquipment: "Nessun apparecchio trovato nell'elenco apparecchi.",
+      thEquipment: "Apparecchio", thLocation: "Ubicazione", thService: "Assistenza", lastMaint: "Ultima manut.", lastInterv: "Ultimo interv.",
+      invoices: "Fatture recenti", noInvoices: "Nessuna fattura trovata per questo cliente o apparecchio.",
+      thInvoice: "Fattura", thDate: "Data", thType: "Tipo", thAmount: "Importo", credit: "Nota di credito",
+      confirmation: "Conferma", confirmations: "Conferme recenti", noConfirmations: "Nessuna conferma trovata.",
+      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente",
+      reply: "Risposta suggerita", copyReply: "Copia risposta", replyCopied: "Risposta copiata.",
+      footer: "Snapshot n. {id} · analizzato il {w}", readyIn: "pronto in {t}", rerun: "Riesegui analisi",
+      ageJust: "proprio ora", ageH: "{n} h fa", age1: "1 giorno fa", ageN: "{n} giorni fa",
+      madeAt: "Questa analisi è stata fatta {a}.",
+      refreshing: " Una nuova analisi è in corso in background ({e}) e la sostituirà appena pronta.",
+      refreshFailed: " L'aggiornamento non è riuscito; potrebbero mancare e-mail o fatture più recenti.",
+      stale: " Potrebbero mancare e-mail o fatture più recenti.",
+      feedback: "Feedback", folderConfirmed: "Cartella confermata", folderCorrected: "Cartella corretta", changeFb: "Modifica feedback",
+      assigned: "assegnata", correctFolder: "Cartella corretta per questa e-mail", chooseFolder: "Scegli una cartella…",
+      fbHint: "Mantieni la cartella assegnata se è corretta, altrimenti scegline un'altra.",
+      comment: "Commento (facoltativo)", commentPh: "Cosa era giusto o sbagliato in questa analisi?", sendFb: "Invia feedback",
+      fbNoUrl: "URL del feedback mancante. Apri le impostazioni qui sotto e incollalo.", fbChoose: "Scegli prima la cartella corretta.",
+      saving: "Salvataggio…", fbSaved: "Grazie, il tuo feedback è stato salvato.", fbFail: "Impossibile salvare il feedback (HTTP {n}).",
+      fbUnreach: "Flusso di feedback non raggiungibile: ",
+      analysing: "Analisi dell'e-mail…",
+      analysingHint: "Lettura dell'e-mail e degli allegati, verifica delle conversazioni e fatture precedenti. Puoi continuare a lavorare; il risultato apparirà qui.",
+      elapsed: "Trascorso", usually: "di solito 30–90 s",
+      failed: "Analisi non riuscita", failedDefault: "Il flusso non ha potuto elaborare questa e-mail.", tryAgain: "Riprova",
+      notSetUp: "Non configurato", notSetUpText: "Apri le impostazioni qui sotto e incolla l'URL del flusso Claim Lookup API.",
+      missingIds: "ID mancanti", missingIdsText: "Outlook non ha fornito gli ID di questa e-mail. Prova a riaprirla.",
+      notAllowed: "Non consentito", notAllowedText: "Questa casella non è abilitata per l'analisi.",
+      flowError: "Errore del flusso {n}", flowErrorText: "Il flusso ha restituito un errore.",
+      stillProcessing: "Ancora in elaborazione", stillText: "L'analisi richiede più tempo del previsto. Riprova tra un minuto.",
+      noReach: "Flusso non raggiungibile", noReachText: "Errore di rete o di sicurezza del browser (CORS): {m}",
+      langNames: { de: "Tedesco", fr: "Francese", it: "Italiano", en: "Inglese" },
+      urg: { urgent: "Urgente", high: "Alta", medium: "Media", low: "Bassa" }
+    }
+  };
+  var uiLang = "en";
+  function pickUiLang() {
+    var v = "";
+    try { v = Office.context.roamingSettings.get("uiLang") || ""; } catch (e) {}
+    if (!I18N[v]) { try { v = String(Office.context.displayLanguage || "").slice(0, 2).toLowerCase(); } catch (e) { v = ""; } }
+    return I18N[v] ? v : "en";
+  }
+  // t("key", {n: 3}) → plain text with {n} filled in
+  function t(key, vars) {
+    var s = (I18N[uiLang] && I18N[uiLang][key] != null) ? I18N[uiLang][key] : (I18N.en[key] != null ? I18N.en[key] : key);
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split("{" + k + "}").join(vars[k]); });
+    return s;
+  }
+  // th("key", {d: "<strong>…</strong>"}) → escaped label with ready-made HTML filled in
+  function th(key, htmlVars) {
+    var s = esc(t(key));
+    if (htmlVars) Object.keys(htmlVars).forEach(function (k) { s = s.split("{" + k + "}").join(htmlVars[k]); });
+    return s;
+  }
+  function applyStatic() {
+    document.documentElement.lang = uiLang;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (n) { n.textContent = t(n.getAttribute("data-i18n")); });
+  }
+
+  var lastView = null;   // re-draws the current view when the tool language changes
+
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function has(v) { return !(v === undefined || v === null || String(v).trim() === ""); }
   function row(k, v, mono) { return '<div class="row"><div class="k">' + esc(k) + '</div><div class="' + (mono ? "mono" : "text") + '">' + (has(v) ? esc(v) : "<em>–</em>") + "</div></div>"; }
   function say(t, good) { var m = el("msg"); m.textContent = t || ""; m.style.color = good === false ? "var(--bad)" : "var(--ok)"; }
-  function fmtDate(v) { if (!has(v)) return ""; var d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString(); }
+  function fmtDate(v) { if (!has(v)) return ""; var d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString(LOCALES[uiLang]); }
 
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -173,12 +421,12 @@
   }
 
   function renderEmail(p) {
-    el("status").innerHTML = '<span class="pill ok">Connected · ' + esc(Office.context.mailbox.diagnostics.hostName) + "</span>" +
-      (p.isSharedMailbox ? '<span class="pill ok">Shared mailbox</span>' : "");
+    el("status").innerHTML = '<span class="pill ok">' + esc(t("connected")) + " · " + esc(Office.context.mailbox.diagnostics.hostName) + "</span>" +
+      (p.isSharedMailbox ? '<span class="pill ok">' + esc(t("sharedMb")) + "</span>" : "");
     el("email").innerHTML =
-      row("Subject", p.subject) + row("From", (p.fromName || "") + " <" + (p.from || "") + ">") +
-      row("Received", fmtDate(p.received)) + row("Mailbox", p.mailbox) +
-      row("Attachments (" + p.attachments.length + ")", p.attachments.join(", "));
+      row(t("subject"), p.subject) + row(t("from"), (p.fromName || "") + " <" + (p.from || "") + ">") +
+      row(t("received"), fmtDate(p.received)) + row(t("mailbox"), p.mailbox) +
+      row(t("attachments") + " (" + p.attachments.length + ")", p.attachments.join(", "));
     el("ids").innerHTML =
       row("REST / Graph ID", p.restId, true) + row("internetMessageId", p.internetMessageId, true) +
       row("conversationId", p.conversationId, true);
@@ -198,12 +446,12 @@
     var m = String(v).trim().match(/^(\d{2})/);
     return (m && FOLDERS[m[1]]) ? FOLDERS[m[1]] : String(v).replace(/_/g, " ");
   }
-  var LANGS = { de: "German", fr: "French", it: "Italian", en: "English" };
   function languageName(v) {
     if (!has(v)) return "–";
-    var k = String(v).trim().toLowerCase().slice(0, 2);
-    return LANGS[k] ? LANGS[k] + " (" + String(v).trim() + ")" : String(v);
+    var k = String(v).trim().toLowerCase().slice(0, 2), names = t("langNames");
+    return names[k] ? names[k] + " (" + String(v).trim() + ")" : String(v);
   }
+  function urgencyName(u) { var k = String(u || "").trim().toLowerCase(), m = t("urg"); return m[k] || (has(u) ? String(u) : "–"); }
 
   function urgencyClass(u) {
     u = String(u || "").toLowerCase();
@@ -215,14 +463,14 @@
   // Earlier emails with this sender, newest first (built by the flow from the mailbox search)
   function historyTable(list, fallbackText) {
     if (!list || !list.length) {
-      return has(fallbackText) ? '<div class="text">' + esc(fallbackText) + "</div>" : '<p class="muted">No earlier emails with this sender.</p>';
+      return has(fallbackText) ? '<div class="text">' + esc(fallbackText) + "</div>" : '<p class="muted">' + esc(t("noHistory")) + "</p>";
     }
     var rows = list.slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
-    var h = '<div class="tablewrap"><table><thead><tr><th>Date</th><th>From</th><th>Subject</th></tr></thead><tbody>';
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("thDate")) + "</th><th>" + esc(t("from")) + "</th><th>" + esc(t("subject")) + "</th></tr></thead><tbody>";
     rows.forEach(function (r) {
       var fromCustomer = String(r.direction || "").indexOf("customer") >= 0;
       h += '<tr><td class="nowrap">' + esc(String(r.date || "").slice(0, 10)) + "</td>" +
-           '<td><span class="pill ' + (fromCustomer ? "info" : "grey") + '">' + (fromCustomer ? "Customer" : "ELCO") + "</span></td>" +
+           '<td><span class="pill ' + (fromCustomer ? "info" : "grey") + '">' + esc(fromCustomer ? t("customer") : "ELCO") + "</span></td>" +
            "<td>" + esc(shortText(r.subject, 80)) + (has(r.preview) ? '<div class="sub">' + esc(shortText(r.preview, 160)) + "</div>" : "") + "</td></tr>";
     });
     return h + "</tbody></table></div>";
@@ -231,9 +479,9 @@
   // Confirmations from the history prompt (confirmations_table); falls back to its text
   function confirmationsTable(list, fallbackText) {
     if (!list || !list.length) {
-      return has(fallbackText) ? '<div class="text">' + esc(fallbackText) + "</div>" : '<p class="muted">No confirmations found.</p>';
+      return has(fallbackText) ? '<div class="text">' + esc(fallbackText) + "</div>" : '<p class="muted">' + esc(t("noConfirmations")) + "</p>";
     }
-    var h = '<div class="tablewrap"><table><thead><tr><th>Confirmation</th><th>Date</th><th>Type</th><th>Invoice</th></tr></thead><tbody>';
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("confirmation")) + "</th><th>" + esc(t("thDate")) + "</th><th>" + esc(t("thType")) + "</th><th>" + esc(t("thInvoice")) + "</th></tr></thead><tbody>";
     list.forEach(function (r) {
       h += "<tr><td>" + esc(r.confirmation_number || r.confirmation || r.number || "") + '</td><td class="nowrap">' + esc(r.date || "") +
            "</td><td>" + esc(r.type || "") + (has(r.status) ? '<div class="sub">' + esc(r.status) + "</div>" : "") +
@@ -243,14 +491,14 @@
   }
 
   function invoicesTable(list) {
-    if (!list || !list.length) return '<p class="muted">No invoices found for this customer or equipment.</p>';
-    var h = '<div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Type</th><th class="num">Amount</th></tr></thead><tbody>';
+    if (!list || !list.length) return '<p class="muted">' + esc(t("noInvoices")) + "</p>";
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("thInvoice")) + "</th><th>" + esc(t("thDate")) + "</th><th>" + esc(t("thType")) + '</th><th class="num">' + esc(t("thAmount")) + "</th></tr></thead><tbody>";
     list.forEach(function (r) {
       var extra = [];
-      if (has(r.confirmation)) extra.push("Confirmation: " + r.confirmation);
+      if (has(r.confirmation)) extra.push(t("confirmation") + ": " + r.confirmation);
       var period = [r.contractFrom, r.contractTo].filter(has).join(" – ");
-      if (period) extra.push("Contract: " + period);
-      h += "<tr><td>" + esc(r.invoice) + (r.isCreditNote ? ' <span class="pill info">Credit</span>' : "") + '</td><td class="nowrap">' + esc(r.invoiceDate) +
+      if (period) extra.push(t("contract") + ": " + period);
+      h += "<tr><td>" + esc(r.invoice) + (r.isCreditNote ? ' <span class="pill info">' + esc(t("credit")) + "</span>" : "") + '</td><td class="nowrap">' + esc(r.invoiceDate) +
            "</td><td>" + esc(r.invoiceType) + (extra.length ? '<div class="sub">' + esc(extra.join(" · ")) + "</div>" : "") +
            '</td><td class="num">' + esc(r.totalAmount) + "</td></tr>";
     });
@@ -274,7 +522,7 @@
   function todayUtc() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }
   function relDays(d) {
     var days = Math.round((d.getTime() - todayUtc()) / 86400000);
-    return days > 0 ? "in " + days + (days === 1 ? " day" : " days") : days === 0 ? "today" : "ended " + (-days) + (days === -1 ? " day ago" : " days ago");
+    return days > 0 ? (days === 1 ? t("inDay") : t("inDays", { n: days })) : days === 0 ? t("today") : (days === -1 ? t("ended1") : t("endedN", { n: -days }));
   }
 
   // ---------- source labels ----------
@@ -290,58 +538,58 @@
     var mine = items.filter(function (r) { return key && (String(r.validContract) === key || String(r.oldContract) === key); });
     (mine.length ? mine : items).forEach(function (r) {
       var to = parseDay(r.end);
-      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.start), source: "Valid contracts" };
+      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.start), source: t("srcValid") };
     });
     if (best) return best;
     (c.invoices || []).forEach(function (r) {
       var to = parseDay(r.contractTo);
-      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.contractFrom), source: "Invoice data" };
+      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.contractFrom), source: t("srcInvoice") };
     });
     return best;
   }
   function contractStatusHtml(c) {
     var p = contractPeriod(c);
     if (!has(c.contractStatus) && !p) return "";
-    var h = head("Contract status", p ? "AI · dates: " + p.source : "AI");
+    var h = head(t("contractStatus"), p ? t("srcAiDates", { s: p.source }) : t("ai"));
     if (has(c.contractStatus)) h += '<div class="text"><strong>' + esc(c.contractStatus) + "</strong></div>";
     if (p) {
-      h += '<div class="text">Valid until <strong>' + isoDay(p.to) + "</strong> (" + relDays(p.to) + ")</div>" +
-           (p.from ? '<div class="sub">Contract period ' + isoDay(p.from) + " – " + isoDay(p.to) + "</div>" : "");
+      h += '<div class="text">' + th("validUntil", { d: "<strong>" + isoDay(p.to) + "</strong>", r: esc(relDays(p.to)) }) + "</div>" +
+           (p.from ? '<div class="sub">' + esc(t("period", { a: isoDay(p.from), b: isoDay(p.to) })) + "</div>" : "");
     }
     return h;
   }
 
   // ---------- contract items (ValidMC) ----------
   function contractItemsTable(list) {
-    if (!list || !list.length) return '<p class="muted">No valid contract items found for this contract or equipment.</p>';
+    if (!list || !list.length) return '<p class="muted">' + esc(t("noContractItems")) + "</p>";
     var rows = list.slice().sort(function (a, b) { return (parseDay(b.end) || 0) - (parseDay(a.end) || 0); });
-    var h = '<div class="tablewrap"><table><thead><tr><th>Contract item</th><th>Period</th><th>Status</th></tr></thead><tbody>';
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("thItem")) + "</th><th>" + esc(t("thPeriod")) + "</th><th>" + esc(t("thStatus")) + "</th></tr></thead><tbody>";
     rows.forEach(function (r) {
-      var st = parseDay(r.start), en = parseDay(r.end), t = todayUtc(), state;
-      if (st && st.getTime() > t) state = ["info", "Upcoming"];
-      else if (en && en.getTime() < t) state = ["grey", "Ended"];
-      else state = ["ok", "Running"];
-      var ids = ["Contract " + (r.validContract || "–")];
-      if (has(r.oldContract) && String(r.oldContract) !== "0") ids.push("old " + r.oldContract);
+      var st = parseDay(r.start), en = parseDay(r.end), tday = todayUtc(), state;
+      if (st && st.getTime() > tday) state = ["info", t("upcoming")];
+      else if (en && en.getTime() < tday) state = ["grey", t("ended")];
+      else state = ["ok", t("running")];
+      var ids = [t("contract") + " " + (r.validContract || "–")];
+      if (has(r.oldContract) && String(r.oldContract) !== "0") ids.push(t("old") + " " + r.oldContract);
       ids.push("iBase " + (r.ibase || "–")); ids.push(r.equipment || "");
       var flags = "";
-      if (String(r.doNotRenew || "").trim()) flags += '<span class="pill warn">Do not renew</span>';
-      if (has(r.cancellationDate) || has(r.cancellationReason)) flags += '<span class="pill bad">Cancelled' + (has(r.cancellationDate) ? " " + esc(fmtDay(r.cancellationDate)) : "") + "</span>";
+      if (String(r.doNotRenew || "").trim()) flags += '<span class="pill warn">' + esc(t("doNotRenew")) + "</span>";
+      if (has(r.cancellationDate) || has(r.cancellationReason)) flags += '<span class="pill bad">' + esc(t("cancelled")) + (has(r.cancellationDate) ? " " + esc(fmtDay(r.cancellationDate)) : "") + "</span>";
       h += "<tr><td><strong>" + esc(r.itemName || "–") + "</strong>" +
            '<div class="sub">' + esc(ids.join(" · ")) + "</div>" +
            (has(r.material) ? '<div class="sub">' + esc(r.material) + "</div>" : "") + "</td>" +
            '<td class="nowrap">' + esc(fmtDay(r.start)) + "<br>" + esc(fmtDay(r.end)) + "</td>" +
            '<td><span class="pill ' + state[0] + '">' + esc(state[1]) + "</span>" + flags +
            (has(r.status) ? '<div class="sub">' + esc(r.status) + (has(r.contractType) ? " · " + esc(r.contractType) : "") + "</div>" : "") +
-           (has(r.cancellationReason) ? '<div class="sub">Reason: ' + esc(r.cancellationReason) + "</div>" : "") + "</td></tr>";
+           (has(r.cancellationReason) ? '<div class="sub">' + esc(t("reason")) + ": " + esc(r.cancellationReason) + "</div>" : "") + "</td></tr>";
     });
     return h + "</tbody></table></div>";
   }
 
   // ---------- equipment (EQ) ----------
   function equipmentTable(list) {
-    if (!list || !list.length) return '<p class="muted">No equipment found in the equipment list.</p>';
-    var h = '<div class="tablewrap"><table><thead><tr><th>Equipment</th><th>Location</th><th>Service</th></tr></thead><tbody>';
+    if (!list || !list.length) return '<p class="muted">' + esc(t("noEquipment")) + "</p>";
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("thEquipment")) + "</th><th>" + esc(t("thLocation")) + "</th><th>" + esc(t("thService")) + "</th></tr></thead><tbody>";
     list.forEach(function (r) {
       var mc = String(r.mcRegie || ""), isMc = /^\s*1\b|MC/i.test(mc) && !/interv/i.test(mc);
       var product = [r.material, r.productType, r.energyType].filter(has).join(" · ");
@@ -350,8 +598,8 @@
            '<div class="sub">iBase ' + esc(r.ibase || "–") + "</div></td>" +
            "<td>" + esc([r.postalCode, r.city].filter(has).join(" ") || "–") + "</td>" +
            "<td>" + (mc ? '<span class="pill ' + (isMc ? "ok" : "grey") + '">' + esc(mc.replace(/^\s*\d+\s*-\s*/, "")) + "</span>" : "") +
-           '<div class="sub">Last maint. <span class="nowrap">' + esc(fmtDay(r.lmd) || "–") + "</span></div>" +
-           '<div class="sub">Last interv. <span class="nowrap">' + esc(fmtDay(r.lastIntervention) || "–") + "</span></div></td></tr>";
+           '<div class="sub">' + esc(t("lastMaint")) + ' <span class="nowrap">' + esc(fmtDay(r.lmd) || "–") + "</span></div>" +
+           '<div class="sub">' + esc(t("lastInterv")) + ' <span class="nowrap">' + esc(fmtDay(r.lastIntervention) || "–") + "</span></div></td></tr>";
     });
     return h + "</tbody></table></div>";
   }
@@ -359,57 +607,58 @@
   function ageDays(iso) { var t = Date.parse(iso); return isNaN(t) ? null : (Date.now() - t) / 86400000; }
   function ageText(days) {
     if (days === null) return "";
-    if (days < 1 / 24) return "just now";
-    if (days < 1) return Math.round(days * 24) + " h ago";
-    var d = Math.floor(days); return d + (d === 1 ? " day ago" : " days ago");
+    if (days < 1 / 24) return t("ageJust");
+    if (days < 1) return t("ageH", { n: Math.round(days * 24) });
+    var d = Math.floor(days); return d === 1 ? t("age1") : t("ageN", { n: d });
   }
 
   // info: { refreshing: bool, refreshFailed: bool }
   function renderReady(c, info) {
     info = info || {};
+    lastView = function () { renderReady(c, info); };
     var age = ageDays(c.processedAt);
     var h = '<div class="card">';
     if (info.refreshing) {
-      h += '<div class="notice warn" id="freshness"><span class="spinner"></span>This analysis is from ' + esc(ageText(age)) +
-           ". A fresh analysis is running in the background (<span id=\"elapsed\">" + elapsedText() + "</span>) and will replace it when ready.</div>";
+      h += '<div class="notice warn" id="freshness"><span class="spinner"></span>' + esc(t("madeAt", { a: ageText(age) })) +
+           th("refreshing", { e: '<span id="elapsed">' + elapsedText() + "</span>" }) + "</div>";
     } else if (info.refreshFailed) {
-      h += '<div class="notice bad" id="freshness">This analysis is from ' + esc(ageText(age)) + ". The refresh failed, so newer emails or invoices may be missing.</div>";
+      h += '<div class="notice bad" id="freshness">' + esc(t("madeAt", { a: ageText(age) }) + t("refreshFailed")) + "</div>";
     } else if (age !== null && age > STALE_DAYS) {
-      h += '<div class="notice warn" id="freshness">This analysis is from ' + esc(ageText(age)) + ". Newer emails or invoices may be missing.</div>";
+      h += '<div class="notice warn" id="freshness">' + esc(t("madeAt", { a: ageText(age) }) + t("stale")) + "</div>";
     }
     h += '<div class="facts top">' +
-         '<div><div class="k">Urgency</div><div class="v"><span class="pill ' + urgencyClass(c.urgency) + '">' + esc(c.urgency || "–") + "</span></div></div>" +
-         '<div><div class="k">Language</div><div class="v">' + esc(languageName(c.language)) + "</div></div>" +
-         '<div class="wide"><div class="k">Folder</div><div class="v">' + esc(folderName(c.cluster)) + "</div></div>" +
+         '<div><div class="k">' + esc(t("urgency")) + '</div><div class="v"><span class="pill ' + urgencyClass(c.urgency) + '">' + esc(urgencyName(c.urgency)) + "</span></div></div>" +
+         '<div><div class="k">' + esc(t("language")) + '</div><div class="v">' + esc(languageName(c.language)) + "</div></div>" +
+         '<div class="wide"><div class="k">' + esc(t("folder")) + '</div><div class="v">' + esc(folderName(c.cluster)) + "</div></div>" +
          "</div>";
 
     h += '<div class="facts">' +
-         '<div><div class="k">Customer no.</div><div class="v">' + esc(c.customerNumber || "–") + "</div></div>" +
-         '<div><div class="k">Contract no.</div><div class="v">' + esc(c.contractNumber || "–") + "</div></div>" +
-         '<div><div class="k">Equipment no.</div><div class="v">' + esc(c.equipmentNumber || "–") + "</div></div>" +
+         '<div><div class="k">' + esc(t("customerNo")) + '</div><div class="v">' + esc(c.customerNumber || "–") + "</div></div>" +
+         '<div><div class="k">' + esc(t("contractNo")) + '</div><div class="v">' + esc(c.contractNumber || "–") + "</div></div>" +
+         '<div><div class="k">' + esc(t("equipmentNo")) + '</div><div class="v">' + esc(c.equipmentNumber || "–") + "</div></div>" +
          "</div>";
-    h += '<div class="srcline">' + src("AI · from the email and attachments") + "</div>";
-    h += section("Case summary", c.caseSummary, "AI");
+    h += '<div class="srcline">' + src(t("srcAiEmail")) + "</div>";
+    h += section(t("caseSummary"), c.caseSummary, t("ai"));
     h += contractStatusHtml(c);
-    h += head("Contract items", "Valid contracts") + contractItemsTable(c.contractItems);
-    h += head("Equipment", "Equipment list") + equipmentTable(c.equipment);
-    h += head("Recent invoices", "Invoice data") + invoicesTable(c.invoices);
-    h += head("Recent confirmations", "AI · invoice data") + confirmationsTable(c.confirmations, c.confirmationsSummary);
-    h += '<details class="fold"><summary>Previous emails' + (c.history && c.history.length ? " (" + c.history.length + ")" : "") + src("Mailbox") + "</summary>" +
+    h += head(t("contractItems"), t("srcValid")) + contractItemsTable(c.contractItems);
+    h += head(t("equipment"), t("srcEq")) + equipmentTable(c.equipment);
+    h += head(t("invoices"), t("srcInvoice")) + invoicesTable(c.invoices);
+    h += head(t("confirmations"), t("srcAiInvoice")) + confirmationsTable(c.confirmations, c.confirmationsSummary);
+    h += '<details class="fold"><summary>' + esc(t("history")) + (c.history && c.history.length ? " (" + c.history.length + ")" : "") + src(t("srcMailbox")) + "</summary>" +
          historyTable(c.history, c.conversationHistory) + "</details>";
     if (has(c.suggestedReply)) {
-      h += '<details class="reply"><summary>Suggested reply' + src("AI") + '</summary><pre id="replyText">' + esc(c.suggestedReply) + "</pre>" +
-           '<div class="actions"><button id="copyReplyBtn" class="secondary">Copy reply</button></div></details>';
+      h += '<details class="reply"><summary>' + esc(t("reply")) + src(t("ai")) + '</summary><pre id="replyText">' + esc(c.suggestedReply) + "</pre>" +
+           '<div class="actions"><button id="copyReplyBtn" class="secondary">' + esc(t("copyReply")) + "</button></div></details>";
     }
     h += feedbackHtml(c);
-    h += '<div class="footer"><span>Snapshot #' + esc(c.caseId) + " · analysed " + esc(fmtDate(c.processedAt)) +
-         (age !== null ? " (" + esc(ageText(age)) + ")" : "") + (info.took ? " · ready in " + esc(info.took) : "") + "</span>" +
-         '<button id="rerunBtn" class="secondary">Re-run analysis</button></div>';
+    h += '<div class="footer"><span>' + esc(t("footer", { id: c.caseId, w: fmtDate(c.processedAt) })) +
+         (age !== null ? " (" + esc(ageText(age)) + ")" : "") + (info.took ? " · " + esc(t("readyIn", { t: info.took })) : "") + "</span>" +
+         '<button id="rerunBtn" class="secondary">' + esc(t("rerun")) + "</button></div>";
     h += "</div>";
     el("case").innerHTML = h;
 
     var cr = el("copyReplyBtn");
-    if (cr) cr.onclick = function () { copyText(c.suggestedReply).then(function () { say("Reply copied."); }); };
+    if (cr) cr.onclick = function () { copyText(c.suggestedReply).then(function () { say(t("replyCopied")); }); };
     el("rerunBtn").onclick = function () { analyse(true); };
     wireFeedback(c);
   }
@@ -418,25 +667,25 @@
   function feedbackHtml(c) {
     var assigned = folderCodeOf(c.cluster);
     var given = has(c.correctFolder);
-    var h = '<div class="feedback"><h2>Feedback</h2>';
+    var h = '<div class="feedback"><h2>' + esc(t("feedback")) + "</h2>";
     if (given) {
       var agreed = folderCodeOf(c.correctFolder) === assigned;
-      h += '<div id="fbSaved"><span class="pill ' + (agreed ? "ok" : "warn") + '">' + (agreed ? "Folder confirmed" : "Folder corrected") + "</span>" +
+      h += '<div id="fbSaved"><span class="pill ' + (agreed ? "ok" : "warn") + '">' + esc(agreed ? t("folderConfirmed") : t("folderCorrected")) + "</span>" +
            '<div class="text"><strong>' + esc(folderName(c.correctFolder)) + "</strong></div>" +
            (has(c.feedbackComment) ? '<div class="text muted">' + esc(c.feedbackComment) + "</div>" : "") +
-           '<div class="actions"><button id="fbEditBtn" class="secondary">Change feedback</button></div></div>';
+           '<div class="actions"><button id="fbEditBtn" class="secondary">' + esc(t("changeFb")) + "</button></div></div>";
     }
     var preset = given ? folderCodeOf(c.correctFolder) : assigned;
     var opts = FOLDER_ORDER.map(function (k) {
-      return '<option value="' + k + '"' + (k === preset ? " selected" : "") + ">" + esc(FOLDERS[k]) + (k === assigned ? "  (assigned)" : "") + "</option>";
+      return '<option value="' + k + '"' + (k === preset ? " selected" : "") + ">" + esc(FOLDERS[k]) + (k === assigned ? "  (" + esc(t("assigned")) + ")" : "") + "</option>";
     }).join("");
     h += '<div id="fbForm"' + (given ? ' hidden' : "") + '>' +
-         '<label class="k" for="fbFolder">Correct folder for this email</label>' +
-         '<select id="fbFolder">' + (preset ? "" : '<option value="" selected>Choose a folder…</option>') + opts + "</select>" +
-         '<p class="muted hint">Keep the assigned folder if it is right; choose another one if it is wrong.</p>' +
-         '<label class="k" for="fbComment">Comment (optional)</label>' +
-         '<textarea id="fbComment" rows="3" placeholder="What was right or wrong in this analysis?"></textarea>' +
-         '<div class="actions"><button id="fbSendBtn">Send feedback</button></div>' +
+         '<label class="k" for="fbFolder">' + esc(t("correctFolder")) + "</label>" +
+         '<select id="fbFolder">' + (preset ? "" : '<option value="" selected>' + esc(t("chooseFolder")) + "</option>") + opts + "</select>" +
+         '<p class="muted hint">' + esc(t("fbHint")) + "</p>" +
+         '<label class="k" for="fbComment">' + esc(t("comment")) + "</label>" +
+         '<textarea id="fbComment" rows="3" placeholder="' + esc(t("commentPh")) + '"></textarea>' +
+         '<div class="actions"><button id="fbSendBtn">' + esc(t("sendFb")) + "</button></div>" +
          '<div id="fbMsg" class="muted"></div></div></div>';
     return h;
   }
@@ -450,9 +699,9 @@
   function sendFeedback(c) {
     var url = getFeedbackUrl(), msg = el("fbMsg"), btn = el("fbSendBtn");
     var code = el("fbFolder").value;
-    if (!url) { msg.style.color = "var(--bad)"; msg.textContent = "Feedback URL not set. Open Settings below and paste it."; el("settingsBox").open = true; return; }
-    if (!code) { msg.style.color = "var(--bad)"; msg.textContent = "Choose the correct folder first."; return; }
-    btn.disabled = true; msg.style.color = "var(--muted)"; msg.innerHTML = '<span class="spinner"></span>Saving…';
+    if (!url) { msg.style.color = "var(--bad)"; msg.textContent = t("fbNoUrl"); el("settingsBox").open = true; return; }
+    if (!code) { msg.style.color = "var(--bad)"; msg.textContent = t("fbChoose"); return; }
+    btn.disabled = true; msg.style.color = "var(--muted)"; msg.innerHTML = '<span class="spinner"></span>' + esc(t("saving"));
     var req = { mailbox: payload.mailbox, internetMessageId: payload.internetMessageId, caseId: c.caseId,
                 correctFolder: FOLDERS[code] || code, comment: el("fbComment").value.trim(), user: payload.openedBy };
     fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) })
@@ -463,13 +712,13 @@
           var box = document.querySelector(".feedback");
           box.outerHTML = feedbackHtml(c);
           wireFeedback(c);
-          say("Thank you, your feedback was saved.");
+          say(t("fbSaved"));
         } else {
           btn.disabled = false; msg.style.color = "var(--bad)";
-          msg.textContent = (res.data && res.data.error) ? (res.data.error.message || res.data.error) : ("Could not save feedback (HTTP " + res.http + ").");
+          msg.textContent = (res.data && res.data.error) ? (res.data.error.message || res.data.error) : t("fbFail", { n: res.http });
         }
       })
-      .catch(function (e) { btn.disabled = false; msg.style.color = "var(--bad)"; msg.textContent = "Could not reach the feedback flow: " + e.message; });
+      .catch(function (e) { btn.disabled = false; msg.style.color = "var(--bad)"; msg.textContent = t("fbUnreach") + e.message; });
   }
 
   function elapsedText() { return Math.round((Date.now() - clockStart) / 1000) + " s"; }
@@ -479,24 +728,29 @@
   }
   function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
 
-  function renderProcessing() {
-    if (el("elapsed") && !el("freshness")) return;  // already showing, the clock updates it
-    el("case").innerHTML = '<div class="card"><span class="spinner"></span><strong>Analysing this email…</strong>' +
-      '<p class="muted">Reading the email and attachments, checking previous conversations and invoices. You can keep working; the result appears here.</p>' +
-      '<p class="timer">Elapsed: <strong id="elapsed">' + elapsedText() + '</strong> <span class="muted">· usually 30–90 s</span></p></div>';
+  function renderProcessing(redraw) {
+    if (!redraw && el("elapsed") && !el("freshness")) return;  // already showing, the clock updates it
+    lastView = function () { renderProcessing(true); };
+    el("case").innerHTML = '<div class="card"><span class="spinner"></span><strong>' + esc(t("analysing")) + "</strong>" +
+      '<p class="muted">' + esc(t("analysingHint")) + "</p>" +
+      '<p class="timer">' + esc(t("elapsed")) + ': <strong id="elapsed">' + elapsedText() + '</strong> <span class="muted">· ' + esc(t("usually")) + "</span></p></div>";
   }
 
   function renderFailed(c) {
-    el("case").innerHTML = '<div class="card"><span class="pill bad">Analysis failed</span>' +
-      '<p class="text">' + esc((c && c.error) || "The flow could not process this email.") + "</p>" +
-      '<div class="actions"><button id="retryBtn">Try again</button></div></div>';
+    lastView = function () { renderFailed(c); };
+    el("case").innerHTML = '<div class="card"><span class="pill bad">' + esc(t("failed")) + "</span>" +
+      '<p class="text">' + esc((c && c.error) || t("failedDefault")) + "</p>" +
+      '<div class="actions"><button id="retryBtn">' + esc(t("tryAgain")) + "</button></div></div>";
     el("retryBtn").onclick = function () { analyse(true); };
   }
 
-  function renderMessage(pillClass, pillText, text, withRetry) {
+  // pillKey / textKey are dictionary keys; text may also be a ready message from the flow
+  function renderMessage(pillClass, pillKey, textKey, withRetry, vars) {
+    lastView = function () { renderMessage(pillClass, pillKey, textKey, withRetry, vars); };
+    var pillText = t(pillKey, vars), text = I18N.en[textKey] != null ? t(textKey, vars) : textKey;
     el("case").innerHTML = '<div class="card"><span class="pill ' + pillClass + '">' + esc(pillText) + "</span>" +
       '<p class="text">' + esc(text) + "</p>" +
-      (withRetry ? '<div class="actions"><button id="retryBtn">Try again</button></div>' : "") + "</div>";
+      (withRetry ? '<div class="actions"><button id="retryBtn">' + esc(t("tryAgain")) + "</button></div>" : "") + "</div>";
     if (withRetry) el("retryBtn").onclick = function () { analyse(false); };
   }
 
@@ -526,12 +780,12 @@
   function analyse(force) {
     if (!payload) return;
     if (!getFlowUrl()) {
-      renderMessage("warn", "Not set up", "Open Settings below and paste the URL of the Claim Lookup API flow.", false);
+      renderMessage("warn", "notSetUp", "notSetUpText", false);
       el("settingsBox").open = true;
       return;
     }
     if (!payload.restId || !payload.internetMessageId) {
-      renderMessage("bad", "Missing IDs", "Outlook did not provide the IDs of this email. Try opening it again.", false);
+      renderMessage("bad", "missingIds", "missingIdsText", false);
       return;
     }
     var token = ++runToken, polls = 0;
@@ -547,10 +801,10 @@
         var st = String(res.data.status || "").toLowerCase();
         if (st !== "processing" && !(st === "ready" && !background && !forceNow && ageDays(res.data.processedAt) > STALE_DAYS)) stopClock();
         if (res.http === 403 || st === "rejected") {
-          renderMessage("bad", "Not allowed", res.data.error || "This mailbox is not enabled for the analysis.", false);
+          renderMessage("bad", "notAllowed", res.data.error || "notAllowedText", false);
         } else if (res.http >= 400) {
           if (background) { renderReady(oldCase, { refreshFailed: true }); return; }
-          renderMessage("bad", "Flow error " + res.http, (res.data && res.data.error && (res.data.error.message || res.data.error)) || "The flow returned an error.", true);
+          renderMessage("bad", "flowError", (res.data && res.data.error && (res.data.error.message || res.data.error)) || "flowErrorText", true, { n: res.http });
         } else if (st === "ready") {
           var age = ageDays(res.data.processedAt);
           if (!background && !forceNow && age !== null && age > STALE_DAYS) {
@@ -571,7 +825,7 @@
           polls++; waited = true;
           if (polls > MAX_POLLS) {
             if (background) { renderReady(oldCase, { refreshFailed: true }); return; }
-            renderMessage("warn", "Still processing", "The analysis is taking longer than expected. Try again in a minute.", true); return;
+            renderMessage("warn", "stillProcessing", "stillText", true); return;
           }
           if (!background) renderProcessing();
           setTimeout(function () { step(false); }, POLL_MS);
@@ -580,7 +834,7 @@
         if (token !== runToken) return;
         stopClock();
         if (background) { renderReady(oldCase, { refreshFailed: true }); return; }
-        renderMessage("bad", "Could not reach the flow", "Network or browser security (CORS) error: " + e.message, true);
+        renderMessage("bad", "noReach", "noReachText", true, { m: e.message });
       });
     }
     step(force);
@@ -603,11 +857,11 @@
   function load() {
     runToken++;
     stopClock();
-    lastResponse = null;
+    lastResponse = null; lastView = null;
     el("case").innerHTML = ""; say("");
     readEmail().then(function (p) {
       payload = p;
-      if (!p) { el("status").innerHTML = '<span class="pill bad">No email selected</span>'; return; }
+      if (!p) { el("status").innerHTML = '<span class="pill bad">' + esc(t("noEmail")) + "</span>"; return; }
       renderEmail(p);
       updateDiag();
       analyse(false);
@@ -615,21 +869,34 @@
   }
 
   Office.onReady(function (info) {
+    uiLang = pickUiLang();
+    applyStatic();
     if (info.host !== Office.HostType.Outlook) {
-      el("status").innerHTML = '<span class="pill bad">Open this inside Outlook</span>';
+      el("status").innerHTML = '<span class="pill bad">' + esc(t("openInOutlook")) + "</span>";
       return;
     }
+    var sel = el("uiLang");
+    sel.innerHTML = UI_LANGS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === uiLang ? " selected" : "") + ">" + esc(l[1]) + "</option>"; }).join("");
+    sel.onchange = function () {
+      uiLang = I18N[sel.value] ? sel.value : "en";
+      applyStatic();
+      if (payload) renderEmail(payload);
+      if (lastView) lastView();
+      var rs = Office.context.roamingSettings;
+      rs.set("uiLang", uiLang);
+      rs.saveAsync(function (r) { if (r.status === Office.AsyncResultStatus.Succeeded) say(t("langSaved")); });
+    };
     el("flowUrl").value = getFlowUrl();
     el("feedbackUrl").value = getFeedbackUrl();
 
-    el("copyBtn").onclick = function () { copyText(JSON.stringify(payload, null, 2)).then(function () { say("IDs copied."); }); };
+    el("copyBtn").onclick = function () { copyText(JSON.stringify(payload, null, 2)).then(function () { say(t("idsCopied")); }); };
     el("saveUrlBtn").onclick = function () {
       var rs = Office.context.roamingSettings;
       rs.set("flowUrl", el("flowUrl").value.trim());
       rs.set("feedbackUrl", el("feedbackUrl").value.trim());
       rs.saveAsync(function (r) {
         var good = r.status === Office.AsyncResultStatus.Succeeded;
-        say(good ? "URL saved." : "Could not save URL.", good);
+        say(good ? t("urlSaved") : t("urlNotSaved"), good);
         if (good) { el("settingsBox").open = false; analyse(false); }
       });
     };
