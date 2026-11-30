@@ -60,6 +60,10 @@
   .feedback .hint { margin:0 0 8px; font-size:11.5px; }
   #fbMsg { min-height:1em; margin-top:6px; font-size:12px; }
   .timer { margin:8px 0 0; font-size:13px; }
+  .pill { white-space:nowrap; }
+  .nowrap { white-space:nowrap; }
+  .src { display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; background:#eef0f2; color:#5f6062; font-size:10px; font-weight:600; letter-spacing:0; text-transform:none; vertical-align:1px; }
+  .srcline { text-align:right; margin:-2px 0 2px; }
   .footer { margin-top:10px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
@@ -253,39 +257,104 @@
     return h + "</tbody></table></div>";
   }
 
-  // Contract end date taken from the invoice data (latest contractTo), not from the AI
+  // ---------- dates ----------
+  // ISO (2027-05-07, with or without time), Swiss 07.05.2027, Excel display 5/7/2027 (month first),
+  // compact 20270507, or an Excel serial number (46514)
   function parseDay(v) {
-    var t = String(v || "").trim(), m;
+    var t = String(v == null ? "" : v).trim(), m;
     if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-    if ((m = t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/))) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    if ((m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/))) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return new Date(Date.UTC(+m[3], +m[1] - 1, +m[2]));
     if ((m = t.match(/^(\d{4})(\d{2})(\d{2})$/))) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if ((m = t.match(/^(\d{5})(\.\d+)?$/))) return new Date(Date.UTC(1899, 11, 30) + (+m[1]) * 86400000);
     return null;
   }
   function isoDay(d) { return d.toISOString().slice(0, 10); }
-  function contractPeriod(invoices) {
-    var best = null;
-    (invoices || []).forEach(function (r) {
+  function fmtDay(v) { var d = parseDay(v); return d ? isoDay(d) : String(v == null ? "" : v); }
+  function todayUtc() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function relDays(d) {
+    var days = Math.round((d.getTime() - todayUtc()) / 86400000);
+    return days > 0 ? "in " + days + (days === 1 ? " day" : " days") : days === 0 ? "today" : "ended " + (-days) + (days === -1 ? " day ago" : " days ago");
+  }
+
+  // ---------- source labels ----------
+  function src(label) { return ' <span class="src">' + esc(label) + "</span>"; }
+  function head(title, source) { return "<h2>" + esc(title) + (source ? src(source) : "") + "</h2>"; }
+  function section(title, body, source) { return has(body) ? head(title, source) + '<div class="text">' + esc(body) + "</div>" : ""; }
+
+  // ---------- contract status: AI verdict + exact dates ----------
+  // End date from the valid contracts (items of the case's contract, else all items found),
+  // otherwise from the invoice data (latest contractTo).
+  function contractPeriod(c) {
+    var items = c.contractItems || [], key = String(c.contractNumber || "").trim(), best = null;
+    var mine = items.filter(function (r) { return key && (String(r.validContract) === key || String(r.oldContract) === key); });
+    (mine.length ? mine : items).forEach(function (r) {
+      var to = parseDay(r.end);
+      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.start), source: "Valid contracts" };
+    });
+    if (best) return best;
+    (c.invoices || []).forEach(function (r) {
       var to = parseDay(r.contractTo);
-      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.contractFrom) };
+      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.contractFrom), source: "Invoice data" };
     });
     return best;
   }
   function contractStatusHtml(c) {
-    var p = contractPeriod(c.invoices);
+    var p = contractPeriod(c);
     if (!has(c.contractStatus) && !p) return "";
-    var h = "<h2>Contract status</h2>";
+    var h = head("Contract status", p ? "AI · dates: " + p.source : "AI");
     if (has(c.contractStatus)) h += '<div class="text"><strong>' + esc(c.contractStatus) + "</strong></div>";
     if (p) {
-      var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-      var days = Math.round((p.to.getTime() - today) / 86400000);
-      var rel = days > 0 ? "in " + days + (days === 1 ? " day" : " days") : days === 0 ? "today" : "ended " + (-days) + (days === -1 ? " day ago" : " days ago");
-      h += '<div class="text">Valid until <strong>' + isoDay(p.to) + "</strong> (" + rel + ")</div>" +
-           (p.from ? '<div class="sub">Contract period ' + isoDay(p.from) + " – " + isoDay(p.to) + " · from the invoice data</div>" : "");
+      h += '<div class="text">Valid until <strong>' + isoDay(p.to) + "</strong> (" + relDays(p.to) + ")</div>" +
+           (p.from ? '<div class="sub">Contract period ' + isoDay(p.from) + " – " + isoDay(p.to) + "</div>" : "");
     }
     return h;
   }
 
-  function section(title, body) { return has(body) ? "<h2>" + esc(title) + '</h2><div class="text">' + esc(body) + "</div>" : ""; }
+  // ---------- contract items (ValidMC) ----------
+  function contractItemsTable(list) {
+    if (!list || !list.length) return '<p class="muted">No valid contract items found for this contract or equipment.</p>';
+    var rows = list.slice().sort(function (a, b) { return (parseDay(b.end) || 0) - (parseDay(a.end) || 0); });
+    var h = '<div class="tablewrap"><table><thead><tr><th>Contract item</th><th>Period</th><th>Status</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      var st = parseDay(r.start), en = parseDay(r.end), t = todayUtc(), state;
+      if (st && st.getTime() > t) state = ["info", "Upcoming"];
+      else if (en && en.getTime() < t) state = ["grey", "Ended"];
+      else state = ["ok", "Running"];
+      var ids = ["Contract " + (r.validContract || "–")];
+      if (has(r.oldContract) && String(r.oldContract) !== "0") ids.push("old " + r.oldContract);
+      ids.push("iBase " + (r.ibase || "–")); ids.push(r.equipment || "");
+      var flags = "";
+      if (String(r.doNotRenew || "").trim()) flags += '<span class="pill warn">Do not renew</span>';
+      if (has(r.cancellationDate) || has(r.cancellationReason)) flags += '<span class="pill bad">Cancelled' + (has(r.cancellationDate) ? " " + esc(fmtDay(r.cancellationDate)) : "") + "</span>";
+      h += "<tr><td><strong>" + esc(r.itemName || "–") + "</strong>" +
+           '<div class="sub">' + esc(ids.join(" · ")) + "</div>" +
+           (has(r.material) ? '<div class="sub">' + esc(r.material) + "</div>" : "") + "</td>" +
+           '<td class="nowrap">' + esc(fmtDay(r.start)) + "<br>" + esc(fmtDay(r.end)) + "</td>" +
+           '<td><span class="pill ' + state[0] + '">' + esc(state[1]) + "</span>" + flags +
+           (has(r.status) ? '<div class="sub">' + esc(r.status) + (has(r.contractType) ? " · " + esc(r.contractType) : "") + "</div>" : "") +
+           (has(r.cancellationReason) ? '<div class="sub">Reason: ' + esc(r.cancellationReason) + "</div>" : "") + "</td></tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
+
+  // ---------- equipment (EQ) ----------
+  function equipmentTable(list) {
+    if (!list || !list.length) return '<p class="muted">No equipment found in the equipment list.</p>';
+    var h = '<div class="tablewrap"><table><thead><tr><th>Equipment</th><th>Location</th><th>Service</th></tr></thead><tbody>';
+    list.forEach(function (r) {
+      var mc = String(r.mcRegie || ""), isMc = /^\s*1\b|MC/i.test(mc) && !/interv/i.test(mc);
+      var product = [r.material, r.productType, r.energyType].filter(has).join(" · ");
+      h += "<tr><td><strong>" + esc(r.equipment || "–") + "</strong>" +
+           (product ? '<div class="sub">' + esc(product) + "</div>" : "") +
+           '<div class="sub">iBase ' + esc(r.ibase || "–") + "</div></td>" +
+           "<td>" + esc([r.postalCode, r.city].filter(has).join(" ") || "–") + "</td>" +
+           "<td>" + (mc ? '<span class="pill ' + (isMc ? "ok" : "grey") + '">' + esc(mc.replace(/^\s*\d+\s*-\s*/, "")) + "</span>" : "") +
+           '<div class="sub">Last maint. <span class="nowrap">' + esc(fmtDay(r.lmd) || "–") + "</span></div>" +
+           '<div class="sub">Last interv. <span class="nowrap">' + esc(fmtDay(r.lastIntervention) || "–") + "</span></div></td></tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
 
   function ageDays(iso) { var t = Date.parse(iso); return isNaN(t) ? null : (Date.now() - t) / 86400000; }
   function ageText(days) {
@@ -319,14 +388,17 @@
          '<div><div class="k">Contract no.</div><div class="v">' + esc(c.contractNumber || "–") + "</div></div>" +
          '<div><div class="k">Equipment no.</div><div class="v">' + esc(c.equipmentNumber || "–") + "</div></div>" +
          "</div>";
-    h += section("Case summary", c.caseSummary);
+    h += '<div class="srcline">' + src("AI · from the email and attachments") + "</div>";
+    h += section("Case summary", c.caseSummary, "AI");
     h += contractStatusHtml(c);
-    h += "<h2>Recent invoices</h2>" + invoicesTable(c.invoices);
-    h += "<h2>Recent confirmations</h2>" + confirmationsTable(c.confirmations, c.confirmationsSummary);
-    h += '<details class="fold"><summary>Previous emails' + (c.history && c.history.length ? " (" + c.history.length + ")" : "") + "</summary>" +
+    h += head("Contract items", "Valid contracts") + contractItemsTable(c.contractItems);
+    h += head("Equipment", "Equipment list") + equipmentTable(c.equipment);
+    h += head("Recent invoices", "Invoice data") + invoicesTable(c.invoices);
+    h += head("Recent confirmations", "AI · invoice data") + confirmationsTable(c.confirmations, c.confirmationsSummary);
+    h += '<details class="fold"><summary>Previous emails' + (c.history && c.history.length ? " (" + c.history.length + ")" : "") + src("Mailbox") + "</summary>" +
          historyTable(c.history, c.conversationHistory) + "</details>";
     if (has(c.suggestedReply)) {
-      h += '<details class="reply"><summary>Suggested reply</summary><pre id="replyText">' + esc(c.suggestedReply) + "</pre>" +
+      h += '<details class="reply"><summary>Suggested reply' + src("AI") + '</summary><pre id="replyText">' + esc(c.suggestedReply) + "</pre>" +
            '<div class="actions"><button id="copyReplyBtn" class="secondary">Copy reply</button></div></details>';
     }
     h += feedbackHtml(c);
