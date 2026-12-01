@@ -113,6 +113,9 @@
   var POLL_MS = 5000, MAX_POLLS = 60;
   var clockTimer = null, clockStart = 0;
   var STALE_DAYS = 7, STUCK_MINUTES = 15;
+  // The pane only calls the flow for these mailboxes; anywhere else it stays idle (no flow runs)
+  var ENABLED_MAILBOXES = ["kundendienst.mitte@ch.elco.net"];
+  function mailboxEnabled(mb) { return ENABLED_MAILBOXES.indexOf(String(mb || "").trim().toLowerCase()) >= 0; }
 
   // ---------- tool language (Settings) ----------
   // AI texts come from the flow in the email's language; only the tool's own labels change here.
@@ -144,7 +147,7 @@
       invoices: "Recent invoices", noInvoices: "No invoices found for this customer or equipment.",
       thInvoice: "Invoice", thDate: "Date", thType: "Type", thAmount: "Amount", credit: "Credit",
       confirmation: "Confirmation", confirmations: "Recent confirmations", noConfirmations: "No confirmations found.",
-      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
+      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", onlyShared: "Kundendienst Mitte only", onlySharedText: "Customer Snapshot works only in the shared mailbox Kundendienst Mitte. This email is in {m}, so it is not analysed.", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
       reply: "Suggested reply", copyReply: "Copy reply", replyCopied: "Reply copied.",
       footer: "Snapshot #{id} · analysed {w}", readyIn: "ready in {t}", rerun: "Re-run analysis",
       ageJust: "just now", ageH: "{n} h ago", age1: "1 day ago", ageN: "{n} days ago",
@@ -197,7 +200,7 @@
       invoices: "Letzte Rechnungen", noInvoices: "Keine Rechnungen für diesen Kunden oder dieses Equipment gefunden.",
       thInvoice: "Rechnung", thDate: "Datum", thType: "Art", thAmount: "Betrag", credit: "Gutschrift",
       confirmation: "Bestätigung", confirmations: "Letzte Bestätigungen", noConfirmations: "Keine Bestätigungen gefunden.",
-      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
+      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", onlyShared: "Nur Kundendienst Mitte", onlySharedText: "Customer Snapshot funktioniert nur im gemeinsamen Postfach Kundendienst Mitte. Diese E-Mail liegt in {m} und wird daher nicht analysiert.", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
       reply: "Antwortvorschlag", copyReply: "Antwort kopieren", replyCopied: "Antwort kopiert.",
       footer: "Snapshot #{id} · analysiert {w}", readyIn: "fertig in {t}", rerun: "Analyse neu starten",
       ageJust: "gerade eben", ageH: "vor {n} Std.", age1: "vor 1 Tag", ageN: "vor {n} Tagen",
@@ -250,7 +253,7 @@
       invoices: "Factures récentes", noInvoices: "Aucune facture trouvée pour ce client ou cet équipement.",
       thInvoice: "Facture", thDate: "Date", thType: "Type", thAmount: "Montant", credit: "Avoir",
       confirmation: "Confirmation", confirmations: "Confirmations récentes", noConfirmations: "Aucune confirmation trouvée.",
-      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
+      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", onlyShared: "Kundendienst Mitte uniquement", onlySharedText: "Customer Snapshot fonctionne uniquement dans la boîte partagée Kundendienst Mitte. Cet e-mail se trouve dans {m} et n'est donc pas analysé.", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
       reply: "Réponse suggérée", copyReply: "Copier la réponse", replyCopied: "Réponse copiée.",
       footer: "Snapshot n° {id} · analysé le {w}", readyIn: "prêt en {t}", rerun: "Relancer l'analyse",
       ageJust: "à l'instant", ageH: "il y a {n} h", age1: "il y a 1 jour", ageN: "il y a {n} jours",
@@ -303,7 +306,7 @@
       invoices: "Fatture recenti", noInvoices: "Nessuna fattura trovata per questo cliente o apparecchio.",
       thInvoice: "Fattura", thDate: "Data", thType: "Tipo", thAmount: "Importo", credit: "Nota di credito",
       confirmation: "Conferma", confirmations: "Conferme recenti", noConfirmations: "Nessuna conferma trovata.",
-      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
+      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", onlyShared: "Solo Kundendienst Mitte", onlySharedText: "Customer Snapshot funziona solo nella casella condivisa Kundendienst Mitte. Questa e-mail si trova in {m}, quindi non viene analizzata.", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
       reply: "Risposta suggerita", copyReply: "Copia risposta", replyCopied: "Risposta copiata.",
       footer: "Snapshot n. {id} · analizzato il {w}", readyIn: "pronto in {t}", rerun: "Riesegui analisi",
       ageJust: "proprio ora", ageH: "{n} h fa", age1: "1 giorno fa", ageN: "{n} giorni fa",
@@ -802,6 +805,11 @@
   //  - a case stuck in Processing for more than STUCK_MINUTES is started again.
   function analyse(force) {
     if (!payload) return;
+    if (!mailboxEnabled(payload.mailbox)) {
+      stopClock();
+      renderMessage("grey", "onlyShared", "onlySharedText", false, { m: payload.mailbox || "–" });
+      return;
+    }
     if (!getFlowUrl()) {
       renderMessage("warn", "notSetUp", "notSetUpText", false);
       el("settingsBox").open = true;
