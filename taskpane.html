@@ -66,6 +66,11 @@
   .srcline { text-align:right; margin:-2px 0 2px; }
   .langsel { width:100%; font:inherit; padding:5px 6px; border:1px solid #bbb; border-radius:3px; background:#fff; margin:3px 0 2px; }
   a.maillink { color:var(--info); text-decoration:none; } a.maillink:hover { text-decoration:underline; }
+  .techbanner { background:var(--red); color:#fff; border-radius:5px; padding:8px 10px; margin-bottom:10px; }
+  .techbanner strong { display:block; font-size:13.5px; } .techbanner .why { font-size:12.5px; margin-top:2px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:0 0 6px; }
+  .tabs button { background:none; color:var(--muted); border:none; border-bottom:2px solid transparent; border-radius:0; padding:6px 8px; font-weight:600; cursor:pointer; }
+  .tabs button.on { color:var(--ink); border-bottom-color:var(--red); }
   .footer { margin-top:10px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
@@ -151,7 +156,7 @@
       invoices: "Recent invoices", noInvoices: "No invoices found for this customer or equipment.",
       thInvoice: "Invoice", thDate: "Date", thType: "Type", thAmount: "Amount", credit: "Credit",
       confirmation: "Confirmation", confirmations: "Recent confirmations", noConfirmations: "No confirmations found.",
-      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", onlyShared: "Kundendienst Mitte only", onlySharedText: "Customer Snapshot works only in the shared mailbox Kundendienst Mitte. This email is in {m}, so it is not analysed.", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
+      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", techTitle: "Technician needed", techRepair: "Repair at the customer's site", techMaintenance: "Service visit at the customer's site", techOther: "Visit at the customer's site", tabSnapshot: "Snapshot", tabPotential: "Potential equipment", srcEqAddress: "Equipment list · address match", potIntro: "No equipment, contract or invoice number was found in this email. These units are registered at the address the email mentions:", levelAddress: "Same street and house number", levelStreet: "Same street, other house numbers", potNone: "No equipment is registered at {a}.", potError: "The address search failed: {m}", potNoAddress: "The email gives no address to search with.", thAddress: "Address", potMore: "{n} more match(es) not shown.", onlyShared: "Kundendienst Mitte only", onlySharedText: "Customer Snapshot works only in the shared mailbox Kundendienst Mitte. This email is in {m}, so it is not analysed.", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
       reply: "Suggested reply", copyReply: "Copy reply", replyCopied: "Reply copied.",
       footer: "Snapshot #{id} · analysed {w}", readyIn: "ready in {t}", rerun: "Re-run analysis",
       ageJust: "just now", ageH: "{n} h ago", age1: "1 day ago", ageN: "{n} days ago",
@@ -204,7 +209,7 @@
       invoices: "Letzte Rechnungen", noInvoices: "Keine Rechnungen für diesen Kunden oder dieses Equipment gefunden.",
       thInvoice: "Rechnung", thDate: "Datum", thType: "Art", thAmount: "Betrag", credit: "Gutschrift",
       confirmation: "Bestätigung", confirmations: "Letzte Bestätigungen", noConfirmations: "Keine Bestätigungen gefunden.",
-      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", onlyShared: "Nur Kundendienst Mitte", onlySharedText: "Customer Snapshot funktioniert nur im gemeinsamen Postfach Kundendienst Mitte. Diese E-Mail liegt in {m} und wird daher nicht analysiert.", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
+      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", techTitle: "Techniker nötig", techRepair: "Reparatur vor Ort", techMaintenance: "Serviceeinsatz vor Ort", techOther: "Einsatz vor Ort", tabSnapshot: "Snapshot", tabPotential: "Mögliche Anlagen", srcEqAddress: "Equipmentliste · Adresstreffer", potIntro: "In dieser E-Mail wurde keine Equipment-, Vertrags- oder Rechnungsnummer gefunden. Diese Anlagen sind an der genannten Adresse registriert:", levelAddress: "Gleiche Strasse und Hausnummer", levelStreet: "Gleiche Strasse, andere Hausnummern", potNone: "An der Adresse {a} ist kein Equipment registriert.", potError: "Die Adresssuche ist fehlgeschlagen: {m}", potNoAddress: "Die E-Mail enthält keine Adresse für die Suche.", thAddress: "Adresse", potMore: "{n} weitere Treffer nicht angezeigt.", onlyShared: "Nur Kundendienst Mitte", onlySharedText: "Customer Snapshot funktioniert nur im gemeinsamen Postfach Kundendienst Mitte. Diese E-Mail liegt in {m} und wird daher nicht analysiert.", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
       reply: "Antwortvorschlag", copyReply: "Antwort kopieren", replyCopied: "Antwort kopiert.",
       footer: "Snapshot #{id} · analysiert {w}", readyIn: "fertig in {t}", rerun: "Analyse neu starten",
       ageJust: "gerade eben", ageH: "vor {n} Std.", age1: "vor 1 Tag", ageN: "vor {n} Tagen",
@@ -257,7 +262,7 @@
       invoices: "Factures récentes", noInvoices: "Aucune facture trouvée pour ce client ou cet équipement.",
       thInvoice: "Facture", thDate: "Date", thType: "Type", thAmount: "Montant", credit: "Avoir",
       confirmation: "Confirmation", confirmations: "Confirmations récentes", noConfirmations: "Aucune confirmation trouvée.",
-      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", onlyShared: "Kundendienst Mitte uniquement", onlySharedText: "Customer Snapshot fonctionne uniquement dans la boîte partagée Kundendienst Mitte. Cet e-mail se trouve dans {m} et n'est donc pas analysé.", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
+      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", techTitle: "Technicien nécessaire", techRepair: "Réparation sur place", techMaintenance: "Intervention de service sur place", techOther: "Intervention sur place", tabSnapshot: "Snapshot", tabPotential: "Équipements possibles", srcEqAddress: "Liste des équipements · adresse", potIntro: "Aucun numéro d'équipement, de contrat ou de facture n'a été trouvé dans cet e-mail. Ces appareils sont enregistrés à l'adresse mentionnée :", levelAddress: "Même rue et même numéro", levelStreet: "Même rue, autres numéros", potNone: "Aucun équipement n'est enregistré à l'adresse {a}.", potError: "La recherche par adresse a échoué : {m}", potNoAddress: "L'e-mail ne contient aucune adresse à rechercher.", thAddress: "Adresse", potMore: "{n} autre(s) résultat(s) non affiché(s).", onlyShared: "Kundendienst Mitte uniquement", onlySharedText: "Customer Snapshot fonctionne uniquement dans la boîte partagée Kundendienst Mitte. Cet e-mail se trouve dans {m} et n'est donc pas analysé.", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
       reply: "Réponse suggérée", copyReply: "Copier la réponse", replyCopied: "Réponse copiée.",
       footer: "Snapshot n° {id} · analysé le {w}", readyIn: "prêt en {t}", rerun: "Relancer l'analyse",
       ageJust: "à l'instant", ageH: "il y a {n} h", age1: "il y a 1 jour", ageN: "il y a {n} jours",
@@ -310,7 +315,7 @@
       invoices: "Fatture recenti", noInvoices: "Nessuna fattura trovata per questo cliente o apparecchio.",
       thInvoice: "Fattura", thDate: "Data", thType: "Tipo", thAmount: "Importo", credit: "Nota di credito",
       confirmation: "Conferma", confirmations: "Conferme recenti", noConfirmations: "Nessuna conferma trovata.",
-      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", onlyShared: "Solo Kundendienst Mitte", onlySharedText: "Customer Snapshot funziona solo nella casella condivisa Kundendienst Mitte. Questa e-mail si trova in {m}, quindi non viene analizzata.", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
+      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", techTitle: "Serve un tecnico", techRepair: "Riparazione sul posto", techMaintenance: "Intervento di assistenza sul posto", techOther: "Intervento sul posto", tabSnapshot: "Snapshot", tabPotential: "Apparecchi possibili", srcEqAddress: "Elenco apparecchi · indirizzo", potIntro: "In questa e-mail non è stato trovato alcun numero di apparecchio, contratto o fattura. Questi apparecchi sono registrati all'indirizzo indicato:", levelAddress: "Stessa via e stesso numero civico", levelStreet: "Stessa via, altri numeri civici", potNone: "Nessun apparecchio è registrato all'indirizzo {a}.", potError: "La ricerca per indirizzo non è riuscita: {m}", potNoAddress: "L'e-mail non contiene un indirizzo da cercare.", thAddress: "Indirizzo", potMore: "Altri {n} risultati non mostrati.", onlyShared: "Solo Kundendienst Mitte", onlySharedText: "Customer Snapshot funziona solo nella casella condivisa Kundendienst Mitte. Questa e-mail si trova in {m}, quindi non viene analizzata.", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
       reply: "Risposta suggerita", copyReply: "Copia risposta", replyCopied: "Risposta copiata.",
       footer: "Snapshot n. {id} · analizzato il {w}", readyIn: "pronto in {t}", rerun: "Riesegui analisi",
       ageJust: "proprio ora", ageH: "{n} h fa", age1: "1 giorno fa", ageN: "{n} giorni fa",
@@ -634,6 +639,44 @@
     return h + "</tbody></table></div>";
   }
 
+  function potentialTable(list) {
+    var h = '<div class="tablewrap"><table><thead><tr><th>' + esc(t("thEquipment")) + "</th><th>" + esc(t("thAddress")) + "</th><th>" + esc(t("thService")) + "</th></tr></thead><tbody>";
+    list.forEach(function (r) {
+      var mc = String(r.mcRegie || ""), isMc = /^\s*1\b|MC/i.test(mc) && !/interv/i.test(mc);
+      var product = [r.material, r.productType, r.energyType].filter(has).join(" · ");
+      h += "<tr><td><strong>" + esc(r.equipment || "–") + "</strong>" +
+           (product ? '<div class="sub">' + esc(product) + "</div>" : "") +
+           '<div class="sub">iBase ' + esc(r.ibase || "–") + "</div>" +
+           (has(r.businessPartner) ? '<div class="sub">BP ' + esc(r.businessPartner) + "</div>" : "") + "</td>" +
+           "<td>" + esc([r.street, r.streetNumber].filter(has).join(" ") || "–") +
+           '<div class="sub">' + esc([r.postalCode, r.city].filter(has).join(" ")) + "</div></td>" +
+           "<td>" + (mc ? '<span class="pill ' + (isMc ? "ok" : "grey") + '">' + esc(mc.replace(/^\s*\d+\s*-\s*/, "")) + "</span>" : "") +
+           '<div class="sub">' + esc(t("lastMaint")) + ' <span class="nowrap">' + esc(fmtDay(r.lmd) || "–") + "</span></div>" +
+           '<div class="sub">' + esc(t("lastInterv")) + ' <span class="nowrap">' + esc(fmtDay(r.lastIntervention) || "–") + "</span></div></td></tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
+  function potentialHtml(c) {
+    var p = c.potential || {}, list = p.matches || [], addr = c.addressUsed || [p.searched && p.searched.street, p.searched && p.searched.houseNumber, p.searched && p.searched.postalCode, p.searched && p.searched.city].filter(has).join(" ");
+    var h = head(t("tabPotential"), t("srcEqAddress"));
+    if (p.level === "error") return h + '<p class="muted">' + esc(t("potError", { m: p.reason || "" })) + "</p>";
+    if (p.reason === "no_address") return h + '<p class="muted">' + esc(t("potNoAddress")) + "</p>";
+    if (!list.length) return h + '<p class="muted">' + esc(t("potNone", { a: addr || "–" })) + "</p>";
+    h += '<p class="text">' + esc(t("potIntro")) + " <strong>" + esc(addr) + "</strong></p>" +
+         '<span class="pill ' + (p.level === "address" ? "ok" : "warn") + '">' + esc(t(p.level === "address" ? "levelAddress" : "levelStreet")) + "</span>";
+    h += potentialTable(list);
+    if (p.total > list.length) h += '<p class="muted">' + esc(t("potMore", { n: p.total - list.length })) + "</p>";
+    return h;
+  }
+  function techBannerHtml(c) {
+    if (!(c.technicianNeeded === true || String(c.technicianNeeded).toLowerCase() === "true" || c.technicianNeeded === "Yes")) return "";
+    var vt = String(c.visitType || "").toLowerCase();
+    return '<div class="techbanner" role="alert"><strong>⚠ ' + esc(t("techTitle")) + " – " +
+           esc(t(vt === "repair" ? "techRepair" : vt === "maintenance" ? "techMaintenance" : "techOther")) + "</strong>" +
+           (has(c.technicianReason) ? '<div class="why">' + esc(c.technicianReason) + "</div>" : "") + "</div>";
+  }
+  var activeTab = "snap";
+
   function ageDays(iso) { var t = Date.parse(iso); return isNaN(t) ? null : (Date.now() - t) / 86400000; }
   function ageText(days) {
     if (days === null) return "";
@@ -656,6 +699,15 @@
     } else if (age !== null && age > STALE_DAYS) {
       h += '<div class="notice warn" id="freshness">' + esc(t("madeAt", { a: ageText(age) }) + t("stale")) + "</div>";
     }
+    h += techBannerHtml(c);
+    var hasPot = !!(c.potential && typeof c.potential === "object");
+    if (hasPot) {
+      var n = (c.potential.matches || []).length;
+      h += '<div class="tabs"><button data-tab="snap"' + (activeTab === "snap" ? ' class="on"' : "") + ">" + esc(t("tabSnapshot")) + "</button>" +
+           '<button data-tab="pot"' + (activeTab === "pot" ? ' class="on"' : "") + ">" + esc(t("tabPotential")) + " (" + n + ")</button></div>" +
+           '<div id="tabPot"' + (activeTab === "pot" ? "" : " hidden") + ">" + potentialHtml(c) + "</div>";
+    }
+    h += '<div id="tabSnap"' + (hasPot && activeTab === "pot" ? " hidden" : "") + ">";
     h += '<div class="facts top">' +
          '<div><div class="k">' + esc(t("urgency")) + '</div><div class="v"><span class="pill ' + urgencyClass(c.urgency) + '">' + esc(urgencyName(c.urgency)) + "</span></div></div>" +
          '<div><div class="k">' + esc(t("language")) + '</div><div class="v">' + esc(languageName(c.language)) + "</div></div>" +
@@ -680,6 +732,7 @@
       h += '<details class="reply"><summary>' + esc(t("reply")) + src(t("ai")) + '</summary><pre id="replyText">' + esc(c.suggestedReply) + "</pre>" +
            '<div class="actions"><button id="copyReplyBtn" class="secondary">' + esc(t("copyReply")) + "</button></div></details>";
     }
+    h += "</div>";
     h += feedbackHtml(c);
     h += '<div class="footer"><span>' + esc(t("footer", { id: c.caseId, w: fmtDate(c.processedAt) })) +
          (age !== null ? " (" + esc(ageText(age)) + ")" : "") + (info.took ? " · " + esc(t("readyIn", { t: info.took })) : "") + "</span>" +
@@ -690,6 +743,13 @@
     var cr = el("copyReplyBtn");
     if (cr) cr.onclick = function () { copyText(c.suggestedReply).then(function () { say(t("replyCopied")); }); };
     el("rerunBtn").onclick = function () { analyse(true); };
+    Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
+      b.onclick = function () {
+        activeTab = b.getAttribute("data-tab");
+        Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.className = x === b ? "on" : ""; });
+        el("tabSnap").hidden = activeTab !== "snap"; el("tabPot").hidden = activeTab !== "pot";
+      };
+    });
     wireFeedback(c);
   }
 
@@ -892,7 +952,7 @@
   function load() {
     runToken++;
     stopClock();
-    lastResponse = null; lastView = null;
+    lastResponse = null; lastView = null; activeTab = "snap";
     el("case").innerHTML = ""; say("");
     readEmail().then(function (p) {
       payload = p;
