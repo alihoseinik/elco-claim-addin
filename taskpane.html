@@ -10,9 +10,9 @@
           --ok:#107c10; --okbg:#dff6dd; --bad:#a4262c; --badbg:#fde7e9; --warn:#8a5a00; --warnbg:#fff4ce; --info:#005a9e; --infobg:#deecf9; }
   * { box-sizing:border-box; }
   body { margin:0; font:13px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:#fff; }
-  header { background:#3b3a39; color:#fff; padding:10px 12px; border-bottom:3px solid var(--red); }
+  header { background:#3b3a39; color:#fff; padding:8px 12px; border-bottom:3px solid var(--red); }
   header h1 { margin:0; font-size:15px; font-weight:600; }
-  header p { margin:2px 0 0; font-size:11px; opacity:.85; }
+  header p { margin:0; font-size:12px; opacity:.95; }
   main { padding:10px 12px 24px; }
   h2 { font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:16px 0 6px; }
   .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; margin:0 4px 4px 0; }
@@ -66,7 +66,7 @@
   .srcline { text-align:right; margin:-2px 0 2px; }
   .langsel { width:100%; font:inherit; padding:5px 6px; border:1px solid #bbb; border-radius:3px; background:#fff; margin:3px 0 2px; }
   a.maillink { color:var(--info); text-decoration:none; } a.maillink:hover { text-decoration:underline; }
-  .techbanner { background:var(--red); color:#fff; border-radius:5px; padding:8px 10px; margin-bottom:10px; }
+  .techbanner { background:var(--red); color:#fff; border-radius:5px; padding:8px 10px; margin:12px 0 4px; }
   .techbanner strong { display:block; font-size:13.5px; } .techbanner .why { font-size:12.5px; margin-top:2px; }
   .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:0 0 6px; }
   .tabs button { background:none; color:var(--muted); border:none; border-bottom:2px solid transparent; border-radius:0; padding:6px 8px; font-weight:600; cursor:pointer; }
@@ -76,7 +76,6 @@
 </head>
 <body>
 <header>
-  <h1>Customer Snapshot</h1>
   <p data-i18n="sub">Everything we know about this customer, next to the email</p>
 </header>
 <main>
@@ -699,7 +698,6 @@
     } else if (age !== null && age > STALE_DAYS) {
       h += '<div class="notice warn" id="freshness">' + esc(t("madeAt", { a: ageText(age) }) + t("stale")) + "</div>";
     }
-    h += techBannerHtml(c);
     var hasPot = !!(c.potential && typeof c.potential === "object");
     if (hasPot) {
       var n = (c.potential.matches || []).length;
@@ -720,6 +718,7 @@
          '<div><div class="k">' + esc(t("equipmentNo")) + '</div><div class="v">' + esc(c.equipmentNumber || "–") + "</div></div>" +
          "</div>";
     h += '<div class="srcline">' + src(t("srcAiEmail")) + "</div>";
+    h += techBannerHtml(c);
     h += section(t("caseSummary"), c.caseSummary, t("ai"));
     h += contractStatusHtml(c);
     h += head(t("contractItems"), t("srcValid")) + contractItemsTable(c.contractItems);
