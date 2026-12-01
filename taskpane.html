@@ -110,7 +110,11 @@
   var payload = null;      // identifiers of the open email
   var runToken = 0;        // increases when the selected email changes; stops old polling
   var lastResponse = null;
-  var POLL_MS = 5000, MAX_POLLS = 60;
+  // Each status check is one flow run, so check rarely: first after 20 s (an analysis takes 30-90 s),
+  // then every 10-30 s; about 13 checks cover 6 minutes.
+  var POLL_DELAYS = [20, 10, 10, 10, 15, 15, 20, 20, 30, 30, 30, 60, 60];
+  var MAX_POLLS = POLL_DELAYS.length;
+  function pollDelay(n) { return POLL_DELAYS[Math.min(n, POLL_DELAYS.length) - 1] * 1000; }
   var clockTimer = null, clockStart = 0;
   var STALE_DAYS = 7, STUCK_MINUTES = 15;
   // The pane only calls the flow for these mailboxes; anywhere else it stays idle (no flow runs)
@@ -859,7 +863,7 @@
             renderMessage("warn", "stillProcessing", "stillText", true); return;
           }
           if (!background) renderProcessing();
-          setTimeout(function () { step(false); }, POLL_MS);
+          setTimeout(function () { step(false); }, pollDelay(polls));
         }
       }).catch(function (e) {
         if (token !== runToken) return;
