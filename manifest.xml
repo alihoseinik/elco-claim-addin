@@ -9,10 +9,10 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>f9132a90-1a25-491a-9c09-5b1f264edd63</Id>
-  <Version>1.0.2.0</Version>
+  <Version>1.0.3.0</Version>
   <ProviderName>Elcotherm AG - Service Performance</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Customer Snapshot (Test)"/>
+  <DisplayName DefaultValue="Customer Snapshot"/>
   <Description DefaultValue="Shows what we know about the customer next to the open email: case analysis, invoices, history and a suggested reply."/>
   <IconUrl DefaultValue="https://alihoseinik.github.io/elco-claim-addin/assets/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://alihoseinik.github.io/elco-claim-addin/assets/icon-128.png"/>
