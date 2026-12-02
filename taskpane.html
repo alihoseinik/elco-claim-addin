@@ -584,7 +584,11 @@
   // every contract number we know: from the email, the valid contracts and the invoices
   function contractNumbers(c, p) {
     var seen = {}, out = [];
-    function add(v) { v = String(v == null ? "" : v).trim(); if (v && v !== "NONE_FOUND" && !seen[v]) { seen[v] = 1; out.push(v); } }
+    function add(v) {
+      v = String(v == null ? "" : v).trim();
+      if (/^\d+$/.test(v)) v = v.replace(/^0+(?=\d)/, "");   // 0008095818 and 8095818 are the same contract
+      if (v && v !== "NONE_FOUND" && !seen[v]) { seen[v] = 1; out.push(v); }
+    }
     if (p) add(p.contract);
     add(c.contractNumber);
     (c.contractItems || []).forEach(function (r) { add(r.validContract); });
