@@ -20,7 +20,8 @@
   .warn { background:var(--warnbg); color:var(--warn); } .info { background:var(--infobg); color:var(--info); }
   .grey { background:#eee; color:#444; }
   .card { border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin-top:8px; }
-  .facts { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:6px; }
+  .facts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px 12px; margin-top:6px; }
+  @media (max-width:300px) { .facts { grid-template-columns:1fr 1fr; } }
   .facts .k, .row .k { font-size:11px; color:var(--muted); }
   .facts .v { font-weight:600; word-break:break-word; }
   .facts .wide { grid-column:1 / -1; }
@@ -740,7 +741,7 @@
     h += '<div class="facts top">' +
          '<div><div class="k">' + esc(t("urgency")) + '</div><div class="v"><span class="pill ' + urgencyClass(c.urgency) + '">' + esc(urgencyName(c.urgency)) + "</span></div></div>" +
          '<div><div class="k">' + esc(t("language")) + '</div><div class="v">' + esc(languageName(c.language)) + "</div></div>" +
-         '<div class="wide"><div class="k">' + esc(t("folder")) + '</div><div class="v">' + esc(folderName(c.cluster)) + "</div></div>" +
+         '<div><div class="k">' + esc(t("folder")) + '</div><div class="v">' + esc(folderName(c.cluster)) + "</div></div>" +
          "</div>";
 
     h += '<div class="facts">' +
