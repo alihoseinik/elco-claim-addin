@@ -968,12 +968,14 @@
   }
 
   // ---------- diagnostics ----------
+  var PANE_VERSION = "2026-12-02 b (3 columns)";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
       var s = false; try { s = Office.context.requirements.isSetSupported("Mailbox", v); } catch (e) {}
       return v + ":" + (s ? "yes" : "no"); }).join("  ");
     el("diag").textContent =
+      "Pane version: " + PANE_VERSION + "\n" +
       "Host: " + mb.diagnostics.hostName + " " + mb.diagnostics.hostVersion + "\n" +
       "Platform: " + Office.context.diagnostics.platform + "\n" +
       "Mailbox API sets: " + sets + "\n" +
