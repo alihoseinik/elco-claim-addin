@@ -571,10 +571,16 @@
   function contractPeriod(c) {
     var items = c.contractItems || [], key = String(c.contractNumber || "").trim(), best = null;
     var mine = items.filter(function (r) { return key && (String(r.validContract) === key || String(r.oldContract) === key); });
+    // prefer the item running today; otherwise the one that ends last
+    var tday = todayUtc(), running = null;
     (mine.length ? mine : items).forEach(function (r) {
-      var to = parseDay(r.end);
-      if (to && (!best || to > best.to)) best = { to: to, from: parseDay(r.start), source: t("srcValid"), contract: r.validContract };
+      var to = parseDay(r.end), from = parseDay(r.start);
+      if (!to) return;
+      var cand = { to: to, from: from, source: t("srcValid"), contract: r.validContract };
+      if ((!from || from.getTime() <= tday) && to.getTime() >= tday && (!running || to > running.to)) running = cand;
+      if (!best || to > best.to) best = cand;
     });
+    if (running) return running;
     if (best) return best;
     (c.invoices || []).forEach(function (r) {
       var to = parseDay(r.contractTo);
@@ -979,7 +985,7 @@
   }
 
   // ---------- diagnostics ----------
-  var PANE_VERSION = "2026-12-02 d";
+  var PANE_VERSION = "2026-12-02 e";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
