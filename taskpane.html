@@ -27,6 +27,7 @@
   .facts .wide { grid-column:1 / -1; }
   .facts.top { margin-top:0; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:6px; }
   .facts .v .pill { margin:0; }
+  .pill.cat { background:#3b3a39; color:#fff; font-size:11.5px; padding:2px 8px; border-radius:6px; white-space:normal; word-break:normal; overflow-wrap:normal; }
   .text { white-space:pre-wrap; word-break:break-word; }
   .row { border-bottom:1px solid var(--line); padding:6px 0; }
   .mono { font-family:Consolas, "Courier New", monospace; font-size:11.5px; word-break:break-all; }
@@ -140,7 +141,7 @@
       langSaved: "Language saved.", urlSaved: "URL saved.", urlNotSaved: "Could not save URL.", idsCopied: "IDs copied.",
       connected: "Connected", sharedMb: "Shared mailbox", noEmail: "No email selected", openInOutlook: "Open this inside Outlook",
       subject: "Subject", from: "From", received: "Received", mailbox: "Mailbox", attachments: "Attachments",
-      urgency: "Urgency", language: "Language", folder: "Folder",
+      urgency: "Urgency", language: "Language", folder: "Category",
       customerNo: "Customer no.", contractNo: "Contract no.", equipmentNo: "Equipment no.",
       ai: "AI", srcAiEmail: "AI · from the email and attachments", srcAiDates: "AI · dates: {s}", srcAiInvoice: "AI · invoice data",
       srcValid: "Valid contracts", srcInvoice: "Invoice data", srcEq: "Equipment list", srcMailbox: "Mailbox",
@@ -164,11 +165,11 @@
       refreshing: " A fresh analysis is running in the background ({e}) and will replace it when ready.",
       refreshFailed: " The refresh failed, so newer emails or invoices may be missing.",
       stale: " Newer emails or invoices may be missing.",
-      feedback: "Feedback", folderConfirmed: "Folder confirmed", folderCorrected: "Folder corrected", changeFb: "Change feedback",
-      assigned: "assigned", correctFolder: "Correct folder for this email", chooseFolder: "Choose a folder…",
-      fbHint: "Keep the assigned folder if it is right; choose another one if it is wrong.",
+      feedback: "Feedback", folderConfirmed: "Category confirmed", folderCorrected: "Category corrected", changeFb: "Change feedback",
+      assigned: "assigned", correctFolder: "Correct category for this email", chooseFolder: "Choose a category…",
+      fbHint: "Keep the assigned category if it is right; choose another one if it is wrong.",
       comment: "Comment (optional)", commentPh: "What was right or wrong in this analysis?", sendFb: "Send feedback",
-      fbNoUrl: "Feedback URL not set. Open Settings below and paste it.", fbChoose: "Choose the correct folder first.",
+      fbNoUrl: "Feedback URL not set. Open Settings below and paste it.", fbChoose: "Choose the correct category first.",
       saving: "Saving…", fbSaved: "Thank you, your feedback was saved.", fbFail: "Could not save feedback (HTTP {n}).",
       fbUnreach: "Could not reach the feedback flow: ",
       analysing: "Analysing this email…",
@@ -193,7 +194,7 @@
       langSaved: "Sprache gespeichert.", urlSaved: "URL gespeichert.", urlNotSaved: "URL konnte nicht gespeichert werden.", idsCopied: "IDs kopiert.",
       connected: "Verbunden", sharedMb: "Gemeinsames Postfach", noEmail: "Keine E-Mail ausgewählt", openInOutlook: "Bitte in Outlook öffnen",
       subject: "Betreff", from: "Von", received: "Empfangen", mailbox: "Postfach", attachments: "Anhänge",
-      urgency: "Dringlichkeit", language: "Sprache", folder: "Ordner",
+      urgency: "Dringlichkeit", language: "Sprache", folder: "Kategorie",
       customerNo: "Kunden-Nr.", contractNo: "Vertrags-Nr.", equipmentNo: "Equipment-Nr.",
       ai: "KI", srcAiEmail: "KI · aus E-Mail und Anhängen", srcAiDates: "KI · Daten: {s}", srcAiInvoice: "KI · Rechnungsdaten",
       srcValid: "Gültige Verträge", srcInvoice: "Rechnungsdaten", srcEq: "Equipmentliste", srcMailbox: "Postfach",
@@ -217,11 +218,11 @@
       refreshing: " Eine neue Analyse läuft im Hintergrund ({e}) und ersetzt sie, sobald sie fertig ist.",
       refreshFailed: " Die Aktualisierung ist fehlgeschlagen; neuere E-Mails oder Rechnungen fehlen eventuell.",
       stale: " Neuere E-Mails oder Rechnungen fehlen eventuell.",
-      feedback: "Feedback", folderConfirmed: "Ordner bestätigt", folderCorrected: "Ordner korrigiert", changeFb: "Feedback ändern",
-      assigned: "zugewiesen", correctFolder: "Richtiger Ordner für diese E-Mail", chooseFolder: "Ordner wählen…",
-      fbHint: "Zugewiesenen Ordner beibehalten, wenn er stimmt; sonst einen anderen wählen.",
+      feedback: "Feedback", folderConfirmed: "Kategorie bestätigt", folderCorrected: "Kategorie korrigiert", changeFb: "Feedback ändern",
+      assigned: "zugewiesen", correctFolder: "Richtige Kategorie für diese E-Mail", chooseFolder: "Kategorie wählen…",
+      fbHint: "Zugewiesene Kategorie beibehalten, wenn sie stimmt; sonst eine andere wählen.",
       comment: "Kommentar (optional)", commentPh: "Was war an dieser Analyse richtig oder falsch?", sendFb: "Feedback senden",
-      fbNoUrl: "Feedback-URL fehlt. Unten die Einstellungen öffnen und einfügen.", fbChoose: "Bitte zuerst den richtigen Ordner wählen.",
+      fbNoUrl: "Feedback-URL fehlt. Unten die Einstellungen öffnen und einfügen.", fbChoose: "Bitte zuerst die richtige Kategorie wählen.",
       saving: "Speichern…", fbSaved: "Danke, Ihr Feedback wurde gespeichert.", fbFail: "Feedback konnte nicht gespeichert werden (HTTP {n}).",
       fbUnreach: "Feedback-Flow nicht erreichbar: ",
       analysing: "E-Mail wird analysiert…",
@@ -246,7 +247,7 @@
       langSaved: "Langue enregistrée.", urlSaved: "URL enregistrée.", urlNotSaved: "Impossible d'enregistrer l'URL.", idsCopied: "ID copiés.",
       connected: "Connecté", sharedMb: "Boîte partagée", noEmail: "Aucun e-mail sélectionné", openInOutlook: "Ouvrez ceci dans Outlook",
       subject: "Objet", from: "De", received: "Reçu", mailbox: "Boîte aux lettres", attachments: "Pièces jointes",
-      urgency: "Urgence", language: "Langue", folder: "Dossier",
+      urgency: "Urgence", language: "Langue", folder: "Catégorie",
       customerNo: "N° client", contractNo: "N° contrat", equipmentNo: "N° équipement",
       ai: "IA", srcAiEmail: "IA · de l'e-mail et des pièces jointes", srcAiDates: "IA · dates : {s}", srcAiInvoice: "IA · données de facturation",
       srcValid: "Contrats valides", srcInvoice: "Données de facturation", srcEq: "Liste des équipements", srcMailbox: "Boîte aux lettres",
@@ -270,11 +271,11 @@
       refreshing: " Une nouvelle analyse est en cours en arrière-plan ({e}) et la remplacera dès qu'elle sera prête.",
       refreshFailed: " L'actualisation a échoué ; des e-mails ou factures plus récents peuvent manquer.",
       stale: " Des e-mails ou factures plus récents peuvent manquer.",
-      feedback: "Feedback", folderConfirmed: "Dossier confirmé", folderCorrected: "Dossier corrigé", changeFb: "Modifier le feedback",
-      assigned: "attribué", correctFolder: "Bon dossier pour cet e-mail", chooseFolder: "Choisir un dossier…",
-      fbHint: "Gardez le dossier attribué s'il est correct ; sinon, choisissez-en un autre.",
+      feedback: "Feedback", folderConfirmed: "Catégorie confirmée", folderCorrected: "Catégorie corrigée", changeFb: "Modifier le feedback",
+      assigned: "attribuée", correctFolder: "Bonne catégorie pour cet e-mail", chooseFolder: "Choisir une catégorie…",
+      fbHint: "Gardez la catégorie attribuée si elle est correcte ; sinon, choisissez-en une autre.",
       comment: "Commentaire (facultatif)", commentPh: "Qu'est-ce qui était juste ou faux dans cette analyse ?", sendFb: "Envoyer le feedback",
-      fbNoUrl: "URL de feedback manquante. Ouvrez les paramètres ci-dessous et collez-la.", fbChoose: "Choisissez d'abord le bon dossier.",
+      fbNoUrl: "URL de feedback manquante. Ouvrez les paramètres ci-dessous et collez-la.", fbChoose: "Choisissez d'abord la bonne catégorie.",
       saving: "Enregistrement…", fbSaved: "Merci, votre feedback a été enregistré.", fbFail: "Impossible d'enregistrer le feedback (HTTP {n}).",
       fbUnreach: "Flux de feedback injoignable : ",
       analysing: "Analyse de l'e-mail…",
@@ -299,7 +300,7 @@
       langSaved: "Lingua salvata.", urlSaved: "URL salvato.", urlNotSaved: "Impossibile salvare l'URL.", idsCopied: "ID copiati.",
       connected: "Connesso", sharedMb: "Casella condivisa", noEmail: "Nessuna e-mail selezionata", openInOutlook: "Aprilo in Outlook",
       subject: "Oggetto", from: "Da", received: "Ricevuto", mailbox: "Casella", attachments: "Allegati",
-      urgency: "Urgenza", language: "Lingua", folder: "Cartella",
+      urgency: "Urgenza", language: "Lingua", folder: "Categoria",
       customerNo: "N. cliente", contractNo: "N. contratto", equipmentNo: "N. apparecchio",
       ai: "IA", srcAiEmail: "IA · da e-mail e allegati", srcAiDates: "IA · date: {s}", srcAiInvoice: "IA · dati fatture",
       srcValid: "Contratti validi", srcInvoice: "Dati fatture", srcEq: "Elenco apparecchi", srcMailbox: "Casella",
@@ -323,11 +324,11 @@
       refreshing: " Una nuova analisi è in corso in background ({e}) e la sostituirà appena pronta.",
       refreshFailed: " L'aggiornamento non è riuscito; potrebbero mancare e-mail o fatture più recenti.",
       stale: " Potrebbero mancare e-mail o fatture più recenti.",
-      feedback: "Feedback", folderConfirmed: "Cartella confermata", folderCorrected: "Cartella corretta", changeFb: "Modifica feedback",
-      assigned: "assegnata", correctFolder: "Cartella corretta per questa e-mail", chooseFolder: "Scegli una cartella…",
-      fbHint: "Mantieni la cartella assegnata se è corretta, altrimenti scegline un'altra.",
+      feedback: "Feedback", folderConfirmed: "Categoria confermata", folderCorrected: "Categoria corretta", changeFb: "Modifica feedback",
+      assigned: "assegnata", correctFolder: "Categoria corretta per questa e-mail", chooseFolder: "Scegli una categoria…",
+      fbHint: "Mantieni la categoria assegnata se è corretta, altrimenti scegline un'altra.",
       comment: "Commento (facoltativo)", commentPh: "Cosa era giusto o sbagliato in questa analisi?", sendFb: "Invia feedback",
-      fbNoUrl: "URL del feedback mancante. Apri le impostazioni qui sotto e incollalo.", fbChoose: "Scegli prima la cartella corretta.",
+      fbNoUrl: "URL del feedback mancante. Apri le impostazioni qui sotto e incollalo.", fbChoose: "Scegli prima la categoria corretta.",
       saving: "Salvataggio…", fbSaved: "Grazie, il tuo feedback è stato salvato.", fbFail: "Impossibile salvare il feedback (HTTP {n}).",
       fbUnreach: "Flusso di feedback non raggiungibile: ",
       analysing: "Analisi dell'e-mail…",
@@ -758,7 +759,7 @@
     h += '<div class="facts top">' +
          '<div><div class="k">' + esc(t("urgency")) + '</div><div class="v"><span class="pill ' + urgencyClass(c.urgency) + '">' + esc(urgencyName(c.urgency)) + "</span></div></div>" +
          '<div><div class="k">' + esc(t("language")) + '</div><div class="v">' + esc(languageName(c.language)) + "</div></div>" +
-         '<div><div class="k">' + esc(t("folder")) + '</div><div class="v">' + esc(folderName(c.cluster)) + "</div></div>" +
+         '<div><div class="k">' + esc(t("folder")) + '</div><div class="v"><span class="pill cat">' + esc(folderName(c.cluster)) + "</span></div></div>" +
          "</div>";
 
     h += '<div class="facts">' +
@@ -985,7 +986,7 @@
   }
 
   // ---------- diagnostics ----------
-  var PANE_VERSION = "2026-12-02 e";
+  var PANE_VERSION = "2026-12-02 f";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
