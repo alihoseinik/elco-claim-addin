@@ -816,7 +816,8 @@
            '<div class="actions"><button id="fbEditBtn" class="secondary">' + esc(t("changeFb")) + "</button></div></div>";
     }
     var preset = given ? folderCodeOf(c.correctFolder) : assigned;
-    var opts = FOLDER_ORDER.map(function (k) {
+    // 05 Adressänderungen is no longer used; only shown for old cases that still carry it
+    var opts = FOLDER_ORDER.filter(function (k) { return k !== "05" || k === preset || k === assigned; }).map(function (k) {
       return '<option value="' + k + '"' + (k === preset ? " selected" : "") + ">" + esc(FOLDERS[k]) + (k === assigned ? "  (" + esc(t("assigned")) + ")" : "") + "</option>";
     }).join("");
     h += '<div id="fbForm"' + (given ? ' hidden' : "") + '>' +
@@ -986,7 +987,7 @@
   }
 
   // ---------- diagnostics ----------
-  var PANE_VERSION = "2026-12-02 f";
+  var PANE_VERSION = "2026-12-04 a";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
