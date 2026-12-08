@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Customer Snapshot</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script>
+  // Small loader: opens the real pane with a fresh address each time,
+  // so Outlook and GitHub Pages never show an old, cached version.
+  (function () {
+    var bust = Math.floor(Date.now() / 60000);   // changes every minute
+    var target = "app.html?v=" + bust + (location.search ? "&" + location.search.slice(1) : "") + location.hash;
+    location.replace(target);
+  })();
+</script>
+</head>
+<body style="font-family:'Segoe UI',sans-serif;font-size:13px;color:#605e5c;padding:12px">Loading Customer Snapshot…</body>
+</html>
