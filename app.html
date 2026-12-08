@@ -59,7 +59,6 @@
   .feedback { border-top:1px solid var(--line); margin-top:14px; }
   .feedback select, .feedback textarea { width:100%; font:inherit; padding:5px 6px; border:1px solid #bbb; border-radius:3px; background:#fff; margin:3px 0 6px; }
   .feedback textarea { resize:vertical; }
-  #settingsBox textarea { width:100%; box-sizing:border-box; font:inherit; font-size:12px; padding:5px 6px; border:1px solid #bbb; border-radius:3px; resize:vertical; }
   .feedback .hint { margin:0 0 8px; font-size:11.5px; }
   #fbMsg { min-height:1em; margin-top:6px; font-size:12px; }
   .timer { margin:8px 0 0; font-size:13px; }
@@ -103,16 +102,6 @@
     <input id="flowUrl" placeholder="https://…/workflows/…/triggers/manual/paths/invoke…">
     <p class="muted" data-i18n="fbUrlHint">URL of the "Claim Feedback (Add-in)" flow, used by the Feedback section.</p>
     <input id="feedbackUrl" placeholder="https://…/workflows/…/triggers/manual/paths/invoke…">
-    <p class="muted" data-i18n="mbHint">Optional: mailboxes where the pane runs (comma-separated). Empty = any shared mailbox.</p>
-    <input id="mailboxes" placeholder="team@company.com">
-    <p class="muted" data-i18n="catHint">Categories, one per line, starting with the two-digit code the flow returns (e.g. "08 Service requests").</p>
-    <textarea id="categories" rows="6" placeholder="00 …&#10;01 …"></textarea>
-    <details>
-      <summary class="muted" data-i18n="setupTitle">Paste setup text</summary>
-      <p class="muted" data-i18n="setupHint">Paste the setup text (JSON) you received from your administrator, then click Apply.</p>
-      <textarea id="setupJson" rows="4" placeholder='{"flowUrl":"…","feedbackUrl":"…","mailboxes":["…"],"categories":["00 …"]}'></textarea>
-      <div class="actions"><button id="setupBtn" class="secondary" data-i18n="setupApply">Apply</button></div>
-    </details>
     <div class="actions"><button id="saveUrlBtn" data-i18n="saveAnalyse">Save and analyse</button></div>
   </details>
 
@@ -134,12 +123,9 @@
   function pollDelay(n) { return POLL_DELAYS[Math.min(n, POLL_DELAYS.length) - 1] * 1000; }
   var clockTimer = null, clockStart = 0;
   var STALE_DAYS = 7, STUCK_MINUTES = 15;
-  // The pane only calls the flow for the mailboxes listed in Settings; anywhere else it stays idle (no flow runs)
-  function getSetting(k) { try { return Office.context.roamingSettings.get(k) || ""; } catch (e) { return ""; } }
-  function getMailboxes() {
-    return String(getSetting("mailboxes")).split(/[,;\s]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
-  }
-  function mailboxEnabled(mb) { return getMailboxes().indexOf(String(mb || "").trim().toLowerCase()) >= 0; }
+  // The pane only calls the flow for these mailboxes; anywhere else it stays idle (no flow runs)
+  var ENABLED_MAILBOXES = ["kundendienst.mitte@ch.elco.net"];
+  function mailboxEnabled(mb) { return ENABLED_MAILBOXES.indexOf(String(mb || "").trim().toLowerCase()) >= 0; }
 
   // ---------- tool language (Settings) ----------
   // AI texts come from the flow in the email's language; only the tool's own labels change here.
@@ -152,7 +138,7 @@
       uiLang: "Language of the tool", uiLangHint: "AI texts (summary, reply…) always follow the language of the email.",
       flowUrlHint: "URL of the \"Claim Lookup API (Add-in)\" flow (trigger \"When an HTTP request is received\"). Saved only in your mailbox settings.",
       fbUrlHint: "URL of the \"Claim Feedback (Add-in)\" flow, used by the Feedback section.", saveAnalyse: "Save and analyse",
-      langSaved: "Language saved.", us: "Us", mbHint: "Optional: mailboxes where the pane runs (comma-separated). Empty = any shared mailbox.", catHint: "Categories, one per line, starting with the two-digit code the flow returns (e.g. \"08 Service requests\").", setupTitle: "Paste setup text", setupHint: "Paste the setup text (JSON) you received from your administrator, then click Apply.", setupApply: "Apply", setupBad: "The setup text is not valid JSON.", setupDone: "Setup applied. Click Save and analyse.", urlSaved: "URL saved.", urlNotSaved: "Could not save URL.", idsCopied: "IDs copied.",
+      langSaved: "Language saved.", urlSaved: "URL saved.", urlNotSaved: "Could not save URL.", idsCopied: "IDs copied.",
       connected: "Connected", sharedMb: "Shared mailbox", noEmail: "No email selected", openInOutlook: "Open this inside Outlook",
       subject: "Subject", from: "From", received: "Received", mailbox: "Mailbox", attachments: "Attachments",
       urgency: "Urgency", language: "Language", folder: "Proposed category (AI)",
@@ -171,7 +157,7 @@
       invoices: "Recent invoices", noInvoices: "No invoices found for this customer or equipment.",
       thInvoice: "Invoice", thDate: "Date", thType: "Type", thAmount: "Amount", credit: "Credit",
       confirmation: "Confirmation", confirmations: "Recent invoiced confirmations", noConfirmations: "No confirmations found.",
-      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", stActive: "Active", stEnding: "Ending soon", stExpired: "Expired", stUpcoming: "Not started yet", notFound: "not found", viaCustomer: "customer no. {n}", viaAddress: "the address {a}", and_: " and ", srcCust: "Customer no.", srcAddr: "Address", srcStreet: "Same street", potIntro2: "No equipment or contract number was found in this email. These units were found via {via}:", potNotice: "Potential match: the email has no equipment or contract number. Contracts, equipment and invoices below belong to the {n} unit(s) found via {via}. Check them before using.", potNone2: "Nothing was found via {via}.", thSource: "Found via", techTitle: "Technician needed", techRepair: "Repair at the customer's site", techMaintenance: "Service visit at the customer's site", techOther: "Visit at the customer's site", tabSnapshot: "Snapshot", tabPotential: "Potential equipment", srcEqAddress: "Equipment list · address match", potIntro: "No equipment, contract or invoice number was found in this email. These units are registered at the address the email mentions:", levelAddress: "Same street and house number", levelStreet: "Same street, other house numbers", potNone: "No equipment is registered at {a}.", potError: "The address search failed: {m}", potNoAddress: "The email gives no address to search with.", thAddress: "Address", potMore: "{n} more match(es) not shown.", onlyShared: "Mailbox not enabled", onlySharedText: "Customer Snapshot works only in shared mailboxes, or in the mailboxes listed in Settings. This email is in {m}, so it is not analysed.", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
+      history: "Previous emails", noHistory: "No earlier emails with this sender.", customer: "Customer", stActive: "Active", stEnding: "Ending soon", stExpired: "Expired", stUpcoming: "Not started yet", notFound: "not found", viaCustomer: "customer no. {n}", viaAddress: "the address {a}", and_: " and ", srcCust: "Customer no.", srcAddr: "Address", srcStreet: "Same street", potIntro2: "No equipment or contract number was found in this email. These units were found via {via}:", potNotice: "Potential match: the email has no equipment or contract number. Contracts, equipment and invoices below belong to the {n} unit(s) found via {via}. Check them before using.", potNone2: "Nothing was found via {via}.", thSource: "Found via", techTitle: "Technician needed", techRepair: "Repair at the customer's site", techMaintenance: "Service visit at the customer's site", techOther: "Visit at the customer's site", tabSnapshot: "Snapshot", tabPotential: "Potential equipment", srcEqAddress: "Equipment list · address match", potIntro: "No equipment, contract or invoice number was found in this email. These units are registered at the address the email mentions:", levelAddress: "Same street and house number", levelStreet: "Same street, other house numbers", potNone: "No equipment is registered at {a}.", potError: "The address search failed: {m}", potNoAddress: "The email gives no address to search with.", thAddress: "Address", potMore: "{n} more match(es) not shown.", onlyShared: "Kundendienst Mitte only", onlySharedText: "Customer Snapshot works only in the shared mailbox Kundendienst Mitte. This email is in {m}, so it is not analysed.", openEmail: "Open this email in Outlook", openFailed: "This email cannot be opened from here.",
       reply: "Suggested reply", copyReply: "Copy reply", replyCopied: "Reply copied.",
       footer: "Snapshot #{id} · analysed {w}", readyIn: "ready in {t}", rerun: "Re-run analysis",
       ageJust: "just now", ageH: "{n} h ago", age1: "1 day ago", ageN: "{n} days ago",
@@ -205,7 +191,7 @@
       uiLang: "Sprache des Tools", uiLangHint: "KI-Texte (Zusammenfassung, Antwort …) folgen immer der Sprache der E-Mail.",
       flowUrlHint: "URL des Flows „Claim Lookup API (Add-in)“ (Trigger „When an HTTP request is received“). Wird nur in Ihren Postfacheinstellungen gespeichert.",
       fbUrlHint: "URL des Flows „Claim Feedback (Add-in)“ für den Bereich Feedback.", saveAnalyse: "Speichern und analysieren",
-      langSaved: "Sprache gespeichert.", us: "Wir", mbHint: "Optional: Postfächer, in denen der Bereich arbeitet (durch Komma getrennt). Leer = jedes gemeinsame Postfach.", catHint: "Kategorien, eine pro Zeile, beginnend mit dem zweistelligen Code des Flows (z. B. \"08 Serviceanfragen\").", setupTitle: "Setup-Text einfügen", setupHint: "Den Setup-Text (JSON) Ihres Administrators einfügen und auf Übernehmen klicken.", setupApply: "Übernehmen", setupBad: "Der Setup-Text ist kein gültiges JSON.", setupDone: "Setup übernommen. Auf Speichern und analysieren klicken.", urlSaved: "URL gespeichert.", urlNotSaved: "URL konnte nicht gespeichert werden.", idsCopied: "IDs kopiert.",
+      langSaved: "Sprache gespeichert.", urlSaved: "URL gespeichert.", urlNotSaved: "URL konnte nicht gespeichert werden.", idsCopied: "IDs kopiert.",
       connected: "Verbunden", sharedMb: "Gemeinsames Postfach", noEmail: "Keine E-Mail ausgewählt", openInOutlook: "Bitte in Outlook öffnen",
       subject: "Betreff", from: "Von", received: "Empfangen", mailbox: "Postfach", attachments: "Anhänge",
       urgency: "Dringlichkeit", language: "Sprache", folder: "Vorgeschlagene Kategorie (KI)",
@@ -224,7 +210,7 @@
       invoices: "Letzte Rechnungen", noInvoices: "Keine Rechnungen für diesen Kunden oder dieses Equipment gefunden.",
       thInvoice: "Rechnung", thDate: "Datum", thType: "Art", thAmount: "Betrag", credit: "Gutschrift",
       confirmation: "Bestätigung", confirmations: "Letzte verrechnete Bestätigungen", noConfirmations: "Keine Bestätigungen gefunden.",
-      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", stActive: "Aktiv", stEnding: "Läuft bald ab", stExpired: "Abgelaufen", stUpcoming: "Noch nicht gestartet", notFound: "nicht gefunden", viaCustomer: "Kunden-Nr. {n}", viaAddress: "die Adresse {a}", and_: " und ", srcCust: "Kunden-Nr.", srcAddr: "Adresse", srcStreet: "Gleiche Strasse", potIntro2: "In dieser E-Mail wurde keine Equipment- oder Vertragsnummer gefunden. Diese Anlagen wurden über {via} gefunden:", potNotice: "Möglicher Treffer: Die E-Mail enthält keine Equipment- oder Vertragsnummer. Verträge, Equipment und Rechnungen unten gehören zu den {n} Anlage(n), die über {via} gefunden wurden. Bitte vor der Verwendung prüfen.", potNone2: "Über {via} wurde nichts gefunden.", thSource: "Gefunden über", techTitle: "Techniker nötig", techRepair: "Reparatur vor Ort", techMaintenance: "Serviceeinsatz vor Ort", techOther: "Einsatz vor Ort", tabSnapshot: "Snapshot", tabPotential: "Mögliche Anlagen", srcEqAddress: "Equipmentliste · Adresstreffer", potIntro: "In dieser E-Mail wurde keine Equipment-, Vertrags- oder Rechnungsnummer gefunden. Diese Anlagen sind an der genannten Adresse registriert:", levelAddress: "Gleiche Strasse und Hausnummer", levelStreet: "Gleiche Strasse, andere Hausnummern", potNone: "An der Adresse {a} ist kein Equipment registriert.", potError: "Die Adresssuche ist fehlgeschlagen: {m}", potNoAddress: "Die E-Mail enthält keine Adresse für die Suche.", thAddress: "Adresse", potMore: "{n} weitere Treffer nicht angezeigt.", onlyShared: "Postfach nicht freigegeben", onlySharedText: "Customer Snapshot funktioniert nur in gemeinsamen Postfächern oder in den Postfächern aus den Einstellungen. Diese E-Mail liegt in {m} und wird daher nicht analysiert.", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
+      history: "Frühere E-Mails", noHistory: "Keine früheren E-Mails mit diesem Absender.", customer: "Kunde", stActive: "Aktiv", stEnding: "Läuft bald ab", stExpired: "Abgelaufen", stUpcoming: "Noch nicht gestartet", notFound: "nicht gefunden", viaCustomer: "Kunden-Nr. {n}", viaAddress: "die Adresse {a}", and_: " und ", srcCust: "Kunden-Nr.", srcAddr: "Adresse", srcStreet: "Gleiche Strasse", potIntro2: "In dieser E-Mail wurde keine Equipment- oder Vertragsnummer gefunden. Diese Anlagen wurden über {via} gefunden:", potNotice: "Möglicher Treffer: Die E-Mail enthält keine Equipment- oder Vertragsnummer. Verträge, Equipment und Rechnungen unten gehören zu den {n} Anlage(n), die über {via} gefunden wurden. Bitte vor der Verwendung prüfen.", potNone2: "Über {via} wurde nichts gefunden.", thSource: "Gefunden über", techTitle: "Techniker nötig", techRepair: "Reparatur vor Ort", techMaintenance: "Serviceeinsatz vor Ort", techOther: "Einsatz vor Ort", tabSnapshot: "Snapshot", tabPotential: "Mögliche Anlagen", srcEqAddress: "Equipmentliste · Adresstreffer", potIntro: "In dieser E-Mail wurde keine Equipment-, Vertrags- oder Rechnungsnummer gefunden. Diese Anlagen sind an der genannten Adresse registriert:", levelAddress: "Gleiche Strasse und Hausnummer", levelStreet: "Gleiche Strasse, andere Hausnummern", potNone: "An der Adresse {a} ist kein Equipment registriert.", potError: "Die Adresssuche ist fehlgeschlagen: {m}", potNoAddress: "Die E-Mail enthält keine Adresse für die Suche.", thAddress: "Adresse", potMore: "{n} weitere Treffer nicht angezeigt.", onlyShared: "Nur Kundendienst Mitte", onlySharedText: "Customer Snapshot funktioniert nur im gemeinsamen Postfach Kundendienst Mitte. Diese E-Mail liegt in {m} und wird daher nicht analysiert.", openEmail: "Diese E-Mail in Outlook öffnen", openFailed: "Diese E-Mail kann hier nicht geöffnet werden.",
       reply: "Antwortvorschlag", copyReply: "Antwort kopieren", replyCopied: "Antwort kopiert.",
       footer: "Snapshot #{id} · analysiert {w}", readyIn: "fertig in {t}", rerun: "Analyse neu starten",
       ageJust: "gerade eben", ageH: "vor {n} Std.", age1: "vor 1 Tag", ageN: "vor {n} Tagen",
@@ -258,7 +244,7 @@
       uiLang: "Langue de l'outil", uiLangHint: "Les textes IA (résumé, réponse…) suivent toujours la langue de l'e-mail.",
       flowUrlHint: "URL du flux « Claim Lookup API (Add-in) » (déclencheur « When an HTTP request is received »). Enregistrée uniquement dans les paramètres de votre boîte aux lettres.",
       fbUrlHint: "URL du flux « Claim Feedback (Add-in) », utilisée par la section Feedback.", saveAnalyse: "Enregistrer et analyser",
-      langSaved: "Langue enregistrée.", us: "Nous", mbHint: "Facultatif : boîtes où le volet fonctionne (séparées par des virgules). Vide = toute boîte partagée.", catHint: "Catégories, une par ligne, commençant par le code à deux chiffres renvoyé par le flux (p. ex. \"08 Demandes de service\").", setupTitle: "Coller le texte de configuration", setupHint: "Collez le texte de configuration (JSON) reçu de votre administrateur, puis cliquez sur Appliquer.", setupApply: "Appliquer", setupBad: "Le texte de configuration n'est pas un JSON valide.", setupDone: "Configuration appliquée. Cliquez sur Enregistrer et analyser.", urlSaved: "URL enregistrée.", urlNotSaved: "Impossible d'enregistrer l'URL.", idsCopied: "ID copiés.",
+      langSaved: "Langue enregistrée.", urlSaved: "URL enregistrée.", urlNotSaved: "Impossible d'enregistrer l'URL.", idsCopied: "ID copiés.",
       connected: "Connecté", sharedMb: "Boîte partagée", noEmail: "Aucun e-mail sélectionné", openInOutlook: "Ouvrez ceci dans Outlook",
       subject: "Objet", from: "De", received: "Reçu", mailbox: "Boîte aux lettres", attachments: "Pièces jointes",
       urgency: "Urgence", language: "Langue", folder: "Catégorie proposée (IA)",
@@ -277,7 +263,7 @@
       invoices: "Factures récentes", noInvoices: "Aucune facture trouvée pour ce client ou cet équipement.",
       thInvoice: "Facture", thDate: "Date", thType: "Type", thAmount: "Montant", credit: "Avoir",
       confirmation: "Confirmation", confirmations: "Confirmations facturées récentes", noConfirmations: "Aucune confirmation trouvée.",
-      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", stActive: "Actif", stEnding: "Expire bientôt", stExpired: "Expiré", stUpcoming: "Pas encore commencé", notFound: "introuvable", viaCustomer: "le n° client {n}", viaAddress: "l'adresse {a}", and_: " et ", srcCust: "N° client", srcAddr: "Adresse", srcStreet: "Même rue", potIntro2: "Aucun numéro d'équipement ou de contrat n'a été trouvé dans cet e-mail. Ces appareils ont été trouvés via {via} :", potNotice: "Correspondance possible : l'e-mail ne contient aucun numéro d'équipement ou de contrat. Les contrats, équipements et factures ci-dessous concernent les {n} appareil(s) trouvé(s) via {via}. Vérifiez-les avant de les utiliser.", potNone2: "Rien n'a été trouvé via {via}.", thSource: "Trouvé via", techTitle: "Technicien nécessaire", techRepair: "Réparation sur place", techMaintenance: "Intervention de service sur place", techOther: "Intervention sur place", tabSnapshot: "Snapshot", tabPotential: "Équipements possibles", srcEqAddress: "Liste des équipements · adresse", potIntro: "Aucun numéro d'équipement, de contrat ou de facture n'a été trouvé dans cet e-mail. Ces appareils sont enregistrés à l'adresse mentionnée :", levelAddress: "Même rue et même numéro", levelStreet: "Même rue, autres numéros", potNone: "Aucun équipement n'est enregistré à l'adresse {a}.", potError: "La recherche par adresse a échoué : {m}", potNoAddress: "L'e-mail ne contient aucune adresse à rechercher.", thAddress: "Adresse", potMore: "{n} autre(s) résultat(s) non affiché(s).", onlyShared: "Boîte non activée", onlySharedText: "Customer Snapshot fonctionne uniquement dans les boîtes partagées ou dans les boîtes indiquées dans les paramètres. Cet e-mail se trouve dans {m} et n'est donc pas analysé.", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
+      history: "E-mails précédents", noHistory: "Aucun e-mail antérieur avec cet expéditeur.", customer: "Client", stActive: "Actif", stEnding: "Expire bientôt", stExpired: "Expiré", stUpcoming: "Pas encore commencé", notFound: "introuvable", viaCustomer: "le n° client {n}", viaAddress: "l'adresse {a}", and_: " et ", srcCust: "N° client", srcAddr: "Adresse", srcStreet: "Même rue", potIntro2: "Aucun numéro d'équipement ou de contrat n'a été trouvé dans cet e-mail. Ces appareils ont été trouvés via {via} :", potNotice: "Correspondance possible : l'e-mail ne contient aucun numéro d'équipement ou de contrat. Les contrats, équipements et factures ci-dessous concernent les {n} appareil(s) trouvé(s) via {via}. Vérifiez-les avant de les utiliser.", potNone2: "Rien n'a été trouvé via {via}.", thSource: "Trouvé via", techTitle: "Technicien nécessaire", techRepair: "Réparation sur place", techMaintenance: "Intervention de service sur place", techOther: "Intervention sur place", tabSnapshot: "Snapshot", tabPotential: "Équipements possibles", srcEqAddress: "Liste des équipements · adresse", potIntro: "Aucun numéro d'équipement, de contrat ou de facture n'a été trouvé dans cet e-mail. Ces appareils sont enregistrés à l'adresse mentionnée :", levelAddress: "Même rue et même numéro", levelStreet: "Même rue, autres numéros", potNone: "Aucun équipement n'est enregistré à l'adresse {a}.", potError: "La recherche par adresse a échoué : {m}", potNoAddress: "L'e-mail ne contient aucune adresse à rechercher.", thAddress: "Adresse", potMore: "{n} autre(s) résultat(s) non affiché(s).", onlyShared: "Kundendienst Mitte uniquement", onlySharedText: "Customer Snapshot fonctionne uniquement dans la boîte partagée Kundendienst Mitte. Cet e-mail se trouve dans {m} et n'est donc pas analysé.", openEmail: "Ouvrir cet e-mail dans Outlook", openFailed: "Cet e-mail ne peut pas être ouvert d'ici.",
       reply: "Réponse suggérée", copyReply: "Copier la réponse", replyCopied: "Réponse copiée.",
       footer: "Snapshot n° {id} · analysé le {w}", readyIn: "prêt en {t}", rerun: "Relancer l'analyse",
       ageJust: "à l'instant", ageH: "il y a {n} h", age1: "il y a 1 jour", ageN: "il y a {n} jours",
@@ -311,7 +297,7 @@
       uiLang: "Lingua dello strumento", uiLangHint: "I testi IA (riepilogo, risposta…) seguono sempre la lingua dell'e-mail.",
       flowUrlHint: "URL del flusso \"Claim Lookup API (Add-in)\" (trigger \"When an HTTP request is received\"). Salvato solo nelle impostazioni della tua casella di posta.",
       fbUrlHint: "URL del flusso \"Claim Feedback (Add-in)\", usato dalla sezione Feedback.", saveAnalyse: "Salva e analizza",
-      langSaved: "Lingua salvata.", us: "Noi", mbHint: "Facoltativo: caselle in cui il pannello funziona (separate da virgole). Vuoto = qualsiasi casella condivisa.", catHint: "Categorie, una per riga, che iniziano con il codice a due cifre restituito dal flusso (es. \"08 Richieste di servizio\").", setupTitle: "Incolla il testo di configurazione", setupHint: "Incolla il testo di configurazione (JSON) ricevuto dall'amministratore, poi fai clic su Applica.", setupApply: "Applica", setupBad: "Il testo di configurazione non è un JSON valido.", setupDone: "Configurazione applicata. Fai clic su Salva e analizza.", urlSaved: "URL salvato.", urlNotSaved: "Impossibile salvare l'URL.", idsCopied: "ID copiati.",
+      langSaved: "Lingua salvata.", urlSaved: "URL salvato.", urlNotSaved: "Impossibile salvare l'URL.", idsCopied: "ID copiati.",
       connected: "Connesso", sharedMb: "Casella condivisa", noEmail: "Nessuna e-mail selezionata", openInOutlook: "Aprilo in Outlook",
       subject: "Oggetto", from: "Da", received: "Ricevuto", mailbox: "Casella", attachments: "Allegati",
       urgency: "Urgenza", language: "Lingua", folder: "Categoria proposta (IA)",
@@ -330,7 +316,7 @@
       invoices: "Fatture recenti", noInvoices: "Nessuna fattura trovata per questo cliente o apparecchio.",
       thInvoice: "Fattura", thDate: "Data", thType: "Tipo", thAmount: "Importo", credit: "Nota di credito",
       confirmation: "Conferma", confirmations: "Conferme fatturate recenti", noConfirmations: "Nessuna conferma trovata.",
-      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", stActive: "Attivo", stEnding: "In scadenza", stExpired: "Scaduto", stUpcoming: "Non ancora iniziato", notFound: "non trovato", viaCustomer: "il n. cliente {n}", viaAddress: "l'indirizzo {a}", and_: " e ", srcCust: "N. cliente", srcAddr: "Indirizzo", srcStreet: "Stessa via", potIntro2: "In questa e-mail non è stato trovato alcun numero di apparecchio o di contratto. Questi apparecchi sono stati trovati tramite {via}:", potNotice: "Corrispondenza possibile: l'e-mail non contiene numeri di apparecchio o di contratto. Contratti, apparecchi e fatture qui sotto riguardano gli {n} apparecchi trovati tramite {via}. Verificali prima di usarli.", potNone2: "Nulla trovato tramite {via}.", thSource: "Trovato tramite", techTitle: "Serve un tecnico", techRepair: "Riparazione sul posto", techMaintenance: "Intervento di assistenza sul posto", techOther: "Intervento sul posto", tabSnapshot: "Snapshot", tabPotential: "Apparecchi possibili", srcEqAddress: "Elenco apparecchi · indirizzo", potIntro: "In questa e-mail non è stato trovato alcun numero di apparecchio, contratto o fattura. Questi apparecchi sono registrati all'indirizzo indicato:", levelAddress: "Stessa via e stesso numero civico", levelStreet: "Stessa via, altri numeri civici", potNone: "Nessun apparecchio è registrato all'indirizzo {a}.", potError: "La ricerca per indirizzo non è riuscita: {m}", potNoAddress: "L'e-mail non contiene un indirizzo da cercare.", thAddress: "Indirizzo", potMore: "Altri {n} risultati non mostrati.", onlyShared: "Casella non abilitata", onlySharedText: "Customer Snapshot funziona solo nelle caselle condivise o in quelle indicate nelle impostazioni. Questa e-mail si trova in {m}, quindi non viene analizzata.", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
+      history: "E-mail precedenti", noHistory: "Nessuna e-mail precedente con questo mittente.", customer: "Cliente", stActive: "Attivo", stEnding: "In scadenza", stExpired: "Scaduto", stUpcoming: "Non ancora iniziato", notFound: "non trovato", viaCustomer: "il n. cliente {n}", viaAddress: "l'indirizzo {a}", and_: " e ", srcCust: "N. cliente", srcAddr: "Indirizzo", srcStreet: "Stessa via", potIntro2: "In questa e-mail non è stato trovato alcun numero di apparecchio o di contratto. Questi apparecchi sono stati trovati tramite {via}:", potNotice: "Corrispondenza possibile: l'e-mail non contiene numeri di apparecchio o di contratto. Contratti, apparecchi e fatture qui sotto riguardano gli {n} apparecchi trovati tramite {via}. Verificali prima di usarli.", potNone2: "Nulla trovato tramite {via}.", thSource: "Trovato tramite", techTitle: "Serve un tecnico", techRepair: "Riparazione sul posto", techMaintenance: "Intervento di assistenza sul posto", techOther: "Intervento sul posto", tabSnapshot: "Snapshot", tabPotential: "Apparecchi possibili", srcEqAddress: "Elenco apparecchi · indirizzo", potIntro: "In questa e-mail non è stato trovato alcun numero di apparecchio, contratto o fattura. Questi apparecchi sono registrati all'indirizzo indicato:", levelAddress: "Stessa via e stesso numero civico", levelStreet: "Stessa via, altri numeri civici", potNone: "Nessun apparecchio è registrato all'indirizzo {a}.", potError: "La ricerca per indirizzo non è riuscita: {m}", potNoAddress: "L'e-mail non contiene un indirizzo da cercare.", thAddress: "Indirizzo", potMore: "Altri {n} risultati non mostrati.", onlyShared: "Solo Kundendienst Mitte", onlySharedText: "Customer Snapshot funziona solo nella casella condivisa Kundendienst Mitte. Questa e-mail si trova in {m}, quindi non viene analizzata.", openEmail: "Apri questa e-mail in Outlook", openFailed: "Questa e-mail non può essere aperta da qui.",
       reply: "Risposta suggerita", copyReply: "Copia risposta", replyCopied: "Risposta copiata.",
       footer: "Snapshot n. {id} · analizzato il {w}", readyIn: "pronto in {t}", rerun: "Riesegui analisi",
       ageJust: "proprio ora", ageH: "{n} h fa", age1: "1 giorno fa", ageN: "{n} giorni fa",
@@ -462,15 +448,12 @@
   }
 
   // ---------- customer snapshot ----------
-  // Category names come from Settings (one per line: "NN Name"); unknown codes are shown as they come
-  var FOLDERS = {}, FOLDER_ORDER = [];
-  function loadCategories() {
-    FOLDERS = {}; FOLDER_ORDER = [];
-    String(getSetting("categories")).split(/\r?\n/).forEach(function (line) {
-      var m = line.trim().match(/^(\d{2})\b/);
-      if (m && !FOLDERS[m[1]]) { FOLDERS[m[1]] = line.trim(); FOLDER_ORDER.push(m[1]); }
-    });
-  }
+  var FOLDERS = {
+    "00": "00 Reklamationen", "01": "01 EGT/Verwaltungswechsel", "02": "02 Kündigungen",
+    "03": "03 Offerten/Bestätigungen", "04": "04 Wartungsvertrag", "05": "05 Adressänderungen",
+    "06": "06 Postretouren", "07": "07 RG-Ablehnungen", "08": "08 Diverses", "99": "99 weitergel. Mails"
+  };
+  var FOLDER_ORDER = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "99"];
   function folderCodeOf(v) { var m = String(v || "").trim().match(/^(\d{2})/); return m ? m[1] : ""; }
   function folderName(v) {
     if (!has(v)) return "–";
@@ -501,7 +484,7 @@
     rows.forEach(function (r) {
       var fromCustomer = String(r.direction || "").indexOf("customer") >= 0;
       h += '<tr><td class="nowrap">' + esc(String(r.date || "").slice(0, 10)) + "</td>" +
-           '<td><span class="pill ' + (fromCustomer ? "info" : "grey") + '">' + esc(fromCustomer ? t("customer") : t("us")) + "</span></td>" +
+           '<td><span class="pill ' + (fromCustomer ? "info" : "grey") + '">' + esc(fromCustomer ? t("customer") : "ELCO") + "</span></td>" +
            "<td>" + (has(r.id) || has(r.webLink)
                ? '<a href="#" class="maillink" data-id="' + esc(r.id || "") + '" data-link="' + esc(r.webLink || "") + '" title="' + esc(t("openEmail")) + '">' + esc(shortText(r.subject, 80) || "–") + "</a>"
                : esc(shortText(r.subject, 80))) + (has(r.preview) ? '<div class="sub">' + esc(shortText(r.preview, 160)) + "</div>" : "") + "</td></tr>";
@@ -643,7 +626,7 @@
     return h;
   }
 
-  // ---------- contract items ----------
+  // ---------- contract items (ValidMC) ----------
   function contractItemsTable(list) {
     if (!list || !list.length) return '<p class="muted">' + esc(t("noContractItems")) + "</p>";
     var rows = list.slice().sort(function (a, b) { return (parseDay(b.end) || 0) - (parseDay(a.end) || 0); });
@@ -833,11 +816,9 @@
            '<div class="actions"><button id="fbEditBtn" class="secondary">' + esc(t("changeFb")) + "</button></div></div>";
     }
     var preset = given ? folderCodeOf(c.correctFolder) : assigned;
-    // codes of old cases that are no longer in the category list are still offered
-    var codes = FOLDER_ORDER.slice();
-    [assigned, preset].forEach(function (k) { if (k && codes.indexOf(k) < 0) codes.push(k); });
-    var opts = codes.map(function (k) {
-      return '<option value="' + k + '"' + (k === preset ? " selected" : "") + ">" + esc(FOLDERS[k] || k) + (k === assigned ? "  (" + esc(t("assigned")) + ")" : "") + "</option>";
+    // 05 Adressänderungen is no longer used; only shown for old cases that still carry it
+    var opts = FOLDER_ORDER.filter(function (k) { return k !== "05" || k === preset || k === assigned; }).map(function (k) {
+      return '<option value="' + k + '"' + (k === preset ? " selected" : "") + ">" + esc(FOLDERS[k]) + (k === assigned ? "  (" + esc(t("assigned")) + ")" : "") + "</option>";
     }).join("");
     h += '<div id="fbForm"' + (given ? ' hidden' : "") + '>' +
          '<label class="k" for="fbFolder">' + esc(t("correctFolder")) + "</label>" +
@@ -939,9 +920,7 @@
   //  - a case stuck in Processing for more than STUCK_MINUTES is started again.
   function analyse(force) {
     if (!payload) return;
-    // no mailbox list in Settings: run in any shared mailbox (the flow still checks its own allow-list)
-    var mbList = getMailboxes();
-    if (mbList.length ? !mailboxEnabled(payload.mailbox) : !payload.isSharedMailbox) {
+    if (!mailboxEnabled(payload.mailbox)) {
       stopClock();
       renderMessage("grey", "onlyShared", "onlySharedText", false, { m: payload.mailbox || "–" });
       return;
@@ -1008,7 +987,7 @@
   }
 
   // ---------- diagnostics ----------
-  var PANE_VERSION = "2026-12-08 c";
+  var PANE_VERSION = "2026-12-08 d";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
@@ -1055,33 +1034,14 @@
       rs.set("uiLang", uiLang);
       rs.saveAsync(function (r) { if (r.status === Office.AsyncResultStatus.Succeeded) say(t("langSaved")); });
     };
-    function fillSettings() {
-      el("flowUrl").value = getFlowUrl();
-      el("feedbackUrl").value = getFeedbackUrl();
-      el("mailboxes").value = getMailboxes().join(", ");
-      el("categories").value = String(getSetting("categories"));
-    }
-    loadCategories();
-    fillSettings();
-    el("setupBtn").onclick = function () {
-      var cfg;
-      try { cfg = JSON.parse(el("setupJson").value); } catch (e) { say(t("setupBad"), false); return; }
-      if (cfg.flowUrl) el("flowUrl").value = cfg.flowUrl;
-      if (cfg.feedbackUrl) el("feedbackUrl").value = cfg.feedbackUrl;
-      if (cfg.mailboxes) el("mailboxes").value = [].concat(cfg.mailboxes).join(", ");
-      if (cfg.categories) el("categories").value = [].concat(cfg.categories).join("\n");
-      el("setupJson").value = "";
-      say(t("setupDone"), true);
-    };
+    el("flowUrl").value = getFlowUrl();
+    el("feedbackUrl").value = getFeedbackUrl();
 
     el("copyBtn").onclick = function () { copyText(JSON.stringify(payload, null, 2)).then(function () { say(t("idsCopied")); }); };
     el("saveUrlBtn").onclick = function () {
       var rs = Office.context.roamingSettings;
       rs.set("flowUrl", el("flowUrl").value.trim());
       rs.set("feedbackUrl", el("feedbackUrl").value.trim());
-      rs.set("mailboxes", el("mailboxes").value.trim());
-      rs.set("categories", el("categories").value.trim());
-      loadCategories();
       rs.saveAsync(function (r) {
         var good = r.status === Office.AsyncResultStatus.Succeeded;
         say(good ? t("urlSaved") : t("urlNotSaved"), good);
