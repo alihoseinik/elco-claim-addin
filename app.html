@@ -813,6 +813,9 @@
     return k;
   }
   var AUTO_REPLY = /^\s*(automatische antwort|automatic reply|auto(matic)?[- ]?reply|abwesenheit|abwesend|out of office|r[ée]ponse automatique|risposta automatica|absent)/i;
+  // web forms and internal senders reuse one subject for every customer: never match them on subject
+  var INTERNAL_SENDER = /@([a-z0-9-]+\.)*(elco\.(net|ch|com|de)|ariston(-group)?\.com|elcotherm\.(ch|com))$/i;
+  function subjectMatchAllowed() { return !(payload && INTERNAL_SENDER.test(String(payload.from || "").trim())); }
   function relatedReasons(r, keys, curWords) {
     var text = (r.subject || "") + " " + (r.preview || ""), why = [];
     var tokens = {};
@@ -820,9 +823,9 @@
     function hit(set, key) { Object.keys(set).forEach(function (v) { if (tokens[v]) why.push({ k: key, v: v }); }); }
     hit(keys.eq, "mEq"); hit(keys.contract, "mContract"); hit(keys.invoice, "mInvoice");
     if (keys.street && normText(text).replace(/[\s.\-]/g, "").indexOf(keys.street) >= 0) why.push({ k: "mAddress", v: keys.streetLabel });
-    var w = AUTO_REPLY.test(cleanSubject(r.subject)) ? {} : subjectWords(r.subject), shared = Object.keys(w).filter(function (x) { return curWords[x]; });
+    var w = (AUTO_REPLY.test(cleanSubject(r.subject)) || !subjectMatchAllowed()) ? {} : subjectWords(r.subject), shared = Object.keys(w).filter(function (x) { return curWords[x]; });
     var a = Object.keys(curWords).length, b = Object.keys(w).length;
-    if ((cleanSubject(r.subject) && cleanSubject(r.subject) === cleanSubject(payload && payload.subject)) ||
+    if ((subjectMatchAllowed() && cleanSubject(r.subject) && cleanSubject(r.subject) === cleanSubject(payload && payload.subject)) ||
         shared.length >= 2 || (shared.length === 1 && Math.min(a, b) <= 2 && shared[0].length >= 6)) why.push({ k: "mSubject", v: shared.join(", ") });
     return why;
   }
@@ -1118,7 +1121,7 @@
   }
 
   // ---------- diagnostics ----------
-  var PANE_VERSION = "2026-12-11 f";
+  var PANE_VERSION = "2026-12-11 g";
   function updateDiag() {
     var mb = Office.context.mailbox;
     var sets = ["1.1","1.3","1.5","1.8","1.10","1.13","1.15"].map(function (v) {
